@@ -1,7 +1,8 @@
 # Working on instruction-audit
 
-Use Node.js 22.12+ and Git. Run `npm ci` on first setup and `npm run check`
-after changes. Keep the server stateless and reserve stdout for MCP.
+Use Node.js 22.12+ and Git. Run `npm ci` for the test SDK and `npm run check`
+after changes. Keep the distributed script dependency-free, the server
+stateless and its stdout reserved for MCP.
 
 ## Instruction Audit
 

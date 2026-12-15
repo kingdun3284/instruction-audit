@@ -2,123 +2,94 @@
 read-when: When installing, migrating or verifying instruction-audit or its review skill.
 ---
 
-# Install for the current client and project
+# Install in the current project
 
-In the target Git worktree, save `TARGET=$(git rev-parse --show-toplevel)`.
-Identify the running client from the session.
-If either is unclear, ask. Preserve unrelated edits and settings.
+Start at the target Git root with Node.js 22.12+ and Git on the client's
+PATH. Choose one upstream revision for the project. No global checkout,
+npm install or build is needed. Check each destination first. Skip identical
+content and merge local edits instead of overwriting them.
 
-- Already using versioned markers? [Add the review skill](#install-the-review-skill)
-  without reinstalling the server.
-- Using older markers? [Migrate them](#migrate-to-versioned-markers).
-- For new installs, stop on conflicting settings, symlinks or different
-  managed content.
+## First adoption
 
-## Once per machine
-
-Use Git, Node.js 22.12+, npm and read access to the private repository.
-If `$HOME/.instruction-audit` is absent, run:
-
-```sh
-git clone https://github.com/kingdun3284/instruction-audit.git "$HOME/.instruction-audit"
-```
-
-For an existing checkout, verify its root and origin, and check
-`git status --short`. Reuse a clean checkout of this repository without
-pulling. Leave local changes untouched and report them before continuing.
-
-From that checkout, run `npm ci` on first install or if dependencies are
-missing or invalid (`npm ls --all`). Run `npm run check`. In the same shell:
-
-```sh
-NODE=$(node -p process.execPath)
-SERVER="$HOME/.instruction-audit/src/server.mjs"
-cd "$TARGET"
-```
-
-## Once per client
-
-Register only the current local client. First check its effective
-`instruction_audit` entry. Reuse an enabled match. Report conflicting commands,
-disabled entries or project overrides without replacing them.
-Add an entry only if missing:
-
-- [Codex](https://developers.openai.com/codex/mcp/) — inspect with
-  `codex mcp get instruction_audit`, then run
-  `codex mcp add instruction_audit -- "$NODE" "$SERVER"`.
-- [Claude Code](https://code.claude.com/docs/en/mcp) — inspect with
-  `claude mcp get instruction_audit`, then run
-  `claude mcp add --scope user instruction_audit -- "$NODE" "$SERVER"`.
-- [Cursor](https://cursor.com/docs/context/mcp) — merge
-  `"instruction_audit": {"command":"NODE","args":["SERVER"]}` into
-  `mcpServers` in `~/.cursor/mcp.json`, creating missing objects. Substitute
-  actual paths, preserving all other settings.
-
-Check registration again from the target project. Never print credentials.
-If a reload or trust prompt is required, finish project setup first.
-
-## Once per project
-
-1. Copy only the [Instruction Audit section](../AGENTS.md#instruction-audit)
+1. Copy [the script](../scripts/instruction-audit.mjs) to
+   `scripts/instruction-audit.mjs`, creating the directory if needed.
+2. Copy the [Instruction Audit section](../AGENTS.md#instruction-audit)
    from its heading up to, but excluding, `<!-- repo-library:begin -->`.
-   Append it as live Markdown to the target root `AGENTS.md` outside the
-   generated catalog. Create the file if absent. Skip an identical section.
-2. Verify that the client loads the project's `AGENTS.md`.
-3. Copy [the standalone checker](../scripts/instruction-audit.mjs) unchanged
-   to `scripts/instruction-audit.mjs`. Create the directory if needed. Skip an
-   identical copy. No project npm install is required.
-4. [Install the review skill](#install-the-review-skill).
-5. Leave the choice of rules to the user. Run
-   `node scripts/instruction-audit.mjs check` at the target root. Review the
-   diff and untracked files. On a repeat install expect no new changes.
+   Put it in the target root `AGENTS.md` outside any generated catalog.
+   Verify the client loads this file before adding any client-specific import.
+3. [Install the review skill](#install-the-review-skill) and
+   [configure the current client](#project-mcp-settings).
+4. [Verify the installation](#verify). Only mark rules the user selects.
+
+## Manual migration
+
+To add just the [review skill](#install-the-review-skill) to a versioned
+project, skip server setup. For a full update, compare the files in
+[first adoption](#first-adoption) with the chosen revision.
+
+- **From a shared server** — Replace the project's checker with the combined
+  script, merge the current agent rule and skill, and add
+  [project settings](#project-mcp-settings). Leave the shared
+  checkout and user settings intact for other projects. If an old registration
+  takes precedence, report the conflict before changing any user settings.
+- **From unversioned rules** — Replace `[audit:ID]` or `<!-- audit:begin ID -->`
+  with `[audit:ID@1]`. Use `[/audit]` for the closing line. Preserve IDs,
+  rule text and historical bookmarks.
+
+Restart the client and [verify](#verify) from the target project.
 
 ## Install the review skill
 
-Check the destination first. Skip identical files and compare local changes
-before merging. Copy [`.agents/skills/instruction-review/`](../.agents/skills/instruction-review/SKILL.md)
-to the same path in the project, creating missing parents. If an older
-checkout lacks the skill, take it from the current upstream repository.
-Include the hidden directory in your project commit.
-
-Codex and compatible clients use that path. For Claude Code, create a
-directory link at `.claude/skills/instruction-review` pointing to
-`../../.agents/skills/instruction-review` relative to its parent.
-Preserve existing entries. Where links are unavailable, copy the folder
-instead and refresh both copies together.
+Copy [`.agents/skills/instruction-review/`](../.agents/skills/instruction-review/SKILL.md)
+to the same project path. For Claude Code, link
+`.claude/skills/instruction-review` to `../../.agents/skills/instruction-review`
+relative to its parent. If links are unavailable, copy the folder there
+and refresh both copies together.
 
 In a fresh session, check that `$instruction-review` (Codex) or
-`/instruction-review` (Claude Code) resolves to the project copy.
-Reviewing existing history requires access to the relevant transcripts,
-but no running MCP server or extra packages.
+`/instruction-review` (Claude Code) uses the project copy. Reviewing
+accessible history requires no running server.
 
-## Migrate to versioned markers
+## Project MCP settings
 
-The shared MCP server now requires `ID@version`. Coordinate the switch
-across projects using that server. Old clients sending bare IDs will fail.
+Merge only the current client's entry. Preserve other servers and never
+commit credentials. The temporary Git alias starts Node at the repository
+root even from a subdirectory. It does not change Git settings.
 
-1. Update the machine checkout and merge the [agent rule](../AGENTS.md#instruction-audit)
-   and [checker](../scripts/instruction-audit.mjs) into each adopting project.
-   [Install the review skill](#install-the-review-skill) there too.
-2. For each unversioned rule, replace `[audit:ID]` or `<!-- audit:begin ID -->`
-   with `[audit:ID@1]`. Keep the ID and text. Use `[/audit]` for the closing
-   line. Leave historical bookmarks untouched.
-3. Run `node scripts/instruction-audit.mjs check` in each project and
-   confirm the expected ID count. Restart the MCP server and start a fresh
-   session to load the new schema and rules.
+**Codex** — `.codex/config.toml` in a trusted project
 
-## Verify and report
+```toml
+[mcp_servers.instruction_audit]
+command = "git"
+args = ["-c", "alias.instruction-audit=!node scripts/instruction-audit.mjs serve", "instruction-audit"]
+```
 
-Report the checkout, client registration, project files and validated ID count
-separately. Zero means no rules are marked. Never add a sample rule to activate
-audit. A passing check does not demonstrate client behavior.
+**Claude Code** — `.mcp.json` · **Cursor** — `.cursor/mcp.json`
 
-Verify that the audit tool can run without interrupting the intended
-workflow. If permission is required, explain the client's options and
-let the user decide.
+```json
+{
+  "mcpServers": {
+    "instruction_audit": {
+      "command": "git",
+      "args": ["-c", "alias.instruction-audit=!node scripts/instruction-audit.mjs serve", "instruction-audit"]
+    }
+  }
+}
+```
 
-In a fresh session with history enabled, test an ordinary task governed by
-a rule marked in the root `AGENTS.md` without mentioning audit. Use a
-disposable project for synthetic rules. Check for a preceding call and matching
-result on each application, and none for reading alone or unrelated rules.
-If you cannot start a fresh session, report this test as pending. To isolate
-connection problems, request a direct call with ID `probe@1` in a separate session.
+## Verify
+
+Run `node scripts/instruction-audit.mjs check` from the project root.
+Confirm the expected ID count. Zero means no rules are marked.
+Review the diff and include the hidden project files when committing.
+
+In a fresh session, inspect the effective entry (`codex mcp get instruction_audit`
+or `claude mcp get instruction_audit`). Expect the project command above,
+not a path to a shared checkout.
+Call `audit` with `id` set to `probe@1` and a short `reason`. Expect `OK`.
+If permission is required, explain the options and let the user decide.
+
+Separately, test an ordinary task governed by a marked rule without mentioning
+audit. Use a disposable project for synthetic rules. Check for a call before
+each application and a matching result in history. Reading alone should
+produce none. Report any unverified steps, including client reloads.

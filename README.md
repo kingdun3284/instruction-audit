@@ -13,6 +13,9 @@ The agent calls `audit` with a short reason, for example
 `{"id":"approval@1","reason":"The proposed API change is awaiting approval."}`.
 The server keeps no records. Missing bookmarks cannot prove a rule was ignored.
 
+One project-local script checks markers (`check`) and serves the MCP tool
+(`serve`). Adopters need Node.js and Git, with no npm install.
+
 To install, open the target project and ask your agent:
 
 > Install kingdun3284/instruction-audit in this project.
