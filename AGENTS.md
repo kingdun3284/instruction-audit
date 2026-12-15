@@ -18,7 +18,7 @@ flag the missing bookmark.
 After changing audit markers, run `node scripts/instruction-audit.mjs check`.
 
 <!-- repo-library:begin -->
-<!-- repo-library 4.0.0 | Regenerate with `node scripts/repo-library.mjs write`. -->
+<!-- repo-library 4.1.2 | Regenerate with `node scripts/repo-library.mjs write`. -->
 
 ## Catalog
 
@@ -27,6 +27,7 @@ After changing audit markers, run `node scripts/instruction-audit.mjs check`.
 
 Start each Markdown file under `docs/` and each nested `AGENTS.md` with a `read-when` cover.
 
+- Before designing, writing, modifying or reviewing documentation. [`docs/documentation-design.md`](docs/documentation-design.md)
 - When installing instruction-audit or verifying an existing installation. [`docs/installation.md`](docs/installation.md)
 - When marking rules, changing audit behavior or interpreting session bookmarks. [`docs/specification.md`](docs/specification.md)
 <!-- repo-library:end -->

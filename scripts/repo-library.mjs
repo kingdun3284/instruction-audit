@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // repo-library: generates the documentation block of the root AGENTS.md from document covers, and checks it.
 // Specification: https://github.com/kingdun3284/repo-library
-// Copy this file into a repository unchanged, and keep formatters and linters away from the copy.
+// Adoption and manual migration: https://github.com/kingdun3284/repo-library/blob/main/docs/adoption.md
 //
 // Usage, from anywhere inside the repository:
 //   node <path to this file> write   regenerate the block
@@ -12,7 +12,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const EDITION = '4.0.0'
+export const EDITION = '4.1.2'
 export const BEGIN = '<!-- repo-library:begin -->'
 export const END = '<!-- repo-library:end -->'
 
