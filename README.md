@@ -25,7 +25,7 @@ To install, open the target project and ask your agent:
 
 Follow the [installation guide](docs/installation.md) and [mark a rule](docs/specification.md#mark-a-rule).
 
-## Review bookmarks
+## Review instructions
 
 - `$instruction-review` — all current rules
 - `$instruction-review approval` — the current version of one rule
@@ -33,6 +33,8 @@ Follow the [installation guide](docs/installation.md) and [mark a rule](docs/spe
 
 In Claude Code use `/instruction-review` with the same arguments.
 
-The [review skill](.agents/skills/instruction-review/SKILL.md) examines the latest
-10 bookmarks per rule across accessible project histories. Ask for the next
-page or append `--full` to also investigate possible missed applications.
+The [review skill](.agents/skills/instruction-review/SKILL.md) defaults to
+the latest 10 successful bookmarks per rule version across clients.
+Use `$instruction-review approval --full` to check for missed applications
+in the latest 10 project sessions across all clients, including sessions
+without bookmarks. In either mode, ask for the next page or specify a limit.

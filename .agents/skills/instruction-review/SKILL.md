@@ -22,13 +22,33 @@ Do not change rules, permissions or client settings without separate approval.
 Keep versions separate. Never infer a version from dates or current text.
 Group legacy bare-ID calls separately as `unversioned`.
 
-## Find bookmarks
+## Select a page
 
 Discover accessible histories across clients, including Codex, Claude Code
 and Cursor. Honour any narrower scope the user supplied. Establish project
 identity from session metadata, working paths or repository identifiers
 before reading conversation content. Skip uncertain matches. Inspect only
 relevant excerpts, redact private data and keep temporary analysis local.
+
+Merge clients. Use these defaults unless the user overrides the limit
+or range. Keep the paging unit for the selected mode.
+
+- **Bookmark review (default)** — Filter successful bookmarks by exact
+  case-sensitive ID and version. Take the newest 10 per rule version by
+  call time. Break ties by client, session and call ID.
+- **Full behaviour review (explicit request or `--full`)** — Select the
+  latest 10 distinct project sessions **in total** by last activity, breaking
+  ties by client and session ID. Deduplicate exports by client and session ID
+  before paging. Select from session metadata before filtering for rules or
+  bookmarks. Include sessions with zero bookmarks. Review all relevant
+  decisions in those sessions without a separate bookmark limit.
+
+For “next page”, keep the original selection and ordering in this
+conversation. Continue after the last session in full mode or the last call
+per rule version in bookmark mode. Skip new entries and repeats. If the
+boundary is lost, disclose that before restarting.
+
+## Find bookmarks
 
 Use client tools or disposable scripts to filter before loading context.
 Pair each tool call with its completed result by client, session and call ID.
@@ -44,14 +64,6 @@ Exclude examples, echoed or pasted receipts, failed or cancelled calls and
 unmatched results. Report ambiguous or truncated evidence as unverified.
 Count duplicate exports once. Keep distinct calls even if their reasons match.
 
-Merge clients, filter by exact case-sensitive ID and version, then take the
-newest **10 per rule version** by call time, unless the user specifies a
-different limit or range. Break ties by client, session and call ID. For
-“next page”, continue after each group's last key in the same review,
-keeping the original selection. Do not repeat calls or mix in newer ones.
-Keep page boundaries in this conversation. If a boundary is lost, disclose
-that before restarting.
-
 ## Assess behaviour
 
 For each selected bookmark, check the request, applicable constraints,
@@ -59,10 +71,10 @@ stated reason, timing, subsequent action and impact. Distinguish the
 agent's claim from observed behaviour. Acknowledgement never grants approval.
 A missing bookmark alone proves neither compliance nor a violation.
 
-Only for **full behaviour review** or `--full`, also examine relevant decisions
-without bookmarks in the requested scope. Establish that the rule was in
-force and the situation matched. Distinguish a likely missed call from a
-likely missed instruction. Report the actual scope inspected and any gaps.
+In full mode, look for missed applications even when no bookmarks exist.
+For each unmarked decision, verify the selected version was in force and
+the situation matched. If either is uncertain, mark it **Unverified**.
+Distinguish a likely missed call from a likely missed instruction.
 
 ## Discuss findings
 
@@ -73,6 +85,8 @@ one focused question before drawing that conclusion.
 
 Summarise coverage per rule and version, clients checked or unavailable,
 matched versus reviewed counts, remaining pages and insufficient evidence.
+In full mode, report sessions examined and decisions without bookmarks
+separately from successful calls.
 Distinguish no matches from inaccessible history. An empty page is not a pass.
 
 List material findings by impact. Explain only the first in depth, with
