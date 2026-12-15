@@ -47,6 +47,18 @@ The line-based checker skips backtick and tilde fences (including blockquotes),
 indented code and single-line code spans. It cannot detect every
 Markdown construction or determine whether prose is a useful instruction.
 
+## Record a bookmark
+
+Follow the [agent rule](../AGENTS.md#instruction-audit). Pass the reason
+as a literal string. For example, in a POSIX shell, single quotes preserve
+`$10` without variable expansion. Prefer direct arguments when available.
+Both the command and its output may be visible in the transcript.
+
+Success exits 0 and prints one JSON line with `audit: 1`, the versioned
+`id` and the exact `reason` received. Invalid values exit 1 and incorrect
+usage exits 2. Neither emits a receipt. The script checks argument format
+only. It cannot confirm that a rule exists or that the agent followed it.
+
 ## Review evidence
 
 Use the [review skill](../.agents/skills/instruction-review/SKILL.md) to select
@@ -54,6 +66,6 @@ bookmarks and interpret behaviour. For a manual trace, pair Codex CLI
 `function_call` and `function_call_output` by `call_id`. In Claude Code,
 match `tool_use.id` to `tool_result.tool_use_id`.
 
-The server checks argument format only. It cannot confirm an ID exists or
-a decision followed the rule. If the client omits or clears the transcript,
-there is no separate record.
+If a client omits the command or its output, or clears history, the
+bookmark may be unverifiable. Missing evidence alone cannot prove that a
+rule was ignored.

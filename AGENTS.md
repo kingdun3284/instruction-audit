@@ -1,24 +1,28 @@
 # Working on instruction-audit
 
-Use Node.js 22.12+ and Git. Run `npm ci` for the test SDK and `npm run check`
-after changes. Keep the distributed script dependency-free, the server
-stateless and its stdout reserved for MCP.
+Use Node.js 22.12+ and Git. Run `npm run check` after changes.
+Keep the script dependency-free and leave storage to the client.
 
 ## Instruction Audit
 
-Immediately before applying a rule enclosed by `[audit:ID@version]` and
-`[/audit]`, call `audit` on `instruction_audit` once per applicable ID
-per decision, even on later turns. Multiple commands for one decision count
-once. Reading alone and examples never trigger calls.
+Immediately before applying a rule between `[audit:ID@version]` and
+`[/audit]`, run this as a separate shell call from the project root:
 
-Copy the applied rule’s full `ID@version` into `id`. Give a brief factual
-`reason` without secrets or private excerpts. Keep success out of replies.
-`OK` only acknowledges receipt. It never grants approval. If the call fails
-or is unavailable, follow the rule and flag the missing bookmark.
+```sh
+node scripts/instruction-audit.mjs record ID@version 'brief factual reason'
+```
+
+Copy the exact ID and version you read. Pass the reason as one literal
+argument. Omit secrets and private excerpts. Record once per applicable
+ID per decision, including later turns. Reading and examples do not count.
+
+Check the JSON receipt against your inputs. Keep success out of replies.
+A receipt never grants approval. If recording fails, follow the rule and
+flag the missing bookmark.
 
 Start at `@1`. Keep the ID and increment the version for every edit to
-the marked text, even wording alone. After editing a rule or its markers,
-run `node scripts/instruction-audit.mjs check`.
+the marked text. After editing a rule or its markers, run
+`node scripts/instruction-audit.mjs check`.
 
 <!-- repo-library:begin -->
 <!-- repo-library 4.1.2 | Regenerate with `node scripts/repo-library.mjs write`. -->

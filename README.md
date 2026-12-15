@@ -9,12 +9,15 @@ Obtain approval before implementing changes.
 [/audit]
 ```
 
-The agent calls `audit` with a short reason, for example
-`{"id":"approval@1","reason":"The proposed API change is awaiting approval."}`.
-The server keeps no records. Missing bookmarks cannot prove a rule was ignored.
+The agent runs a project-local command. Its JSON result is the bookmark
+in the AI client's session transcript.
 
-One project-local script checks markers (`check`) and serves the MCP tool
-(`serve`). Adopters need Node.js and Git, with no npm install.
+```sh
+node scripts/instruction-audit.mjs record approval@1 'Awaiting approval'
+```
+
+The script stores nothing. You need Node.js and Git, with no npm install
+or server configuration.
 
 To install, open the target project and ask your agent:
 

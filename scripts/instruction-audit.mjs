@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// check validates a Git worktree. serve runs the project-local MCP server over stdio.
-import { createInterface } from 'node:readline'
+// check validates markers. record prints one JSON receipt for the client transcript.
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
@@ -142,90 +141,21 @@ function check() {
   return 0
 }
 
-const nonblank = /\S/
-const tool = {
-  name: 'audit',
-  description: 'Call once immediately before each application of an explicitly marked instruction. Copy ID@version from the rule you applied and give a brief factual trigger. Omit secrets. The client transcript is the only record.',
-  inputSchema: {
-    type: 'object', additionalProperties: false, required: ['id', 'reason'],
-    properties: {
-      id: { type: 'string', pattern: versionedId.source },
-      reason: { type: 'string', pattern: nonblank.source, description: 'Why this rule applies now' }
-    }
-  },
-  annotations: { readOnlyHint: true, openWorldHint: false }
-}
-
-function audit(args) {
-  if (typeof args?.id !== 'string' || !versionedId.test(args.id) ||
-      typeof args.reason !== 'string' || !nonblank.test(args.reason) || Object.keys(args).length !== 2) {
-    return { isError: true, content: [{ type: 'text', text: 'Expected only id (ID@version) and a nonempty reason.' }] }
+function record(id, reason) {
+  if (!versionedId.test(id) || !reason.trim()) {
+    console.error('Expected a valid ID@version and a nonempty reason.')
+    return 1
   }
-  return { content: [{ type: 'text', text: 'OK' }] }
+  console.log(JSON.stringify({ audit: 1, id, reason }))
+  return 0
 }
 
-// Only the handshake state lives here. The client transcript holds the bookmarks.
-async function serve() {
-  // 2025-03-26 requires JSON-RPC batches, which this one-message-per-line server omits.
-  const protocols = ['2025-11-25', '2025-06-18', '2024-11-05']
-  let phase = 'new'
-  const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-  const send = (id, result) => console.log(JSON.stringify({ jsonrpc: '2.0', id, result }))
-  const fail = (id, code, message) => console.log(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } }))
-
-  for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
-    let request
-    try {
-      request = JSON.parse(line)
-    } catch {
-      fail(null, -32700, 'Parse error')
-      continue
-    }
-    if (request?.jsonrpc !== '2.0' || typeof request.method !== 'string') {
-      fail(null, -32600, 'Invalid request')
-      continue
-    }
-    const { method, id, params } = request
-    if (id === undefined) {
-      if (method === 'notifications/initialized' && phase === 'initializing') phase = 'ready'
-      continue
-    }
-    if (typeof id !== 'string' && !Number.isInteger(id)) {
-      fail(null, -32600, 'Invalid request ID')
-    } else if (params !== undefined && !object(params)) {
-      fail(id, -32602, 'Expected object params')
-    } else if (method === 'ping') {
-      send(id, {})
-    } else if (method === 'initialize' && phase === 'new') {
-      if (typeof params?.protocolVersion !== 'string' || !object(params.capabilities) ||
-          typeof params.clientInfo?.name !== 'string' || typeof params.clientInfo.version !== 'string') {
-        fail(id, -32602, 'Expected protocolVersion, capabilities and clientInfo')
-        continue
-      }
-      phase = 'initializing'
-      send(id, {
-        protocolVersion: protocols.includes(params.protocolVersion) ? params.protocolVersion : protocols[0],
-        capabilities: { tools: {} }, serverInfo: { name: 'instruction-audit', version: '0.3.0' }
-      })
-    } else if (phase !== 'ready' || method === 'initialize') {
-      fail(id, -32600, 'Invalid initialization sequence')
-    } else if (method === 'tools/list') {
-      send(id, { tools: [tool] })
-    } else if (method === 'tools/call') {
-      if (params?.name === tool.name) send(id, audit(params.arguments))
-      else fail(id, -32602, 'Unknown tool')
-    } else {
-      fail(id, -32601, 'Method not found')
-    }
-  }
-}
-
-const mode = process.argv.length === 3 && process.argv[2]
+const [mode, ...args] = process.argv.slice(2)
 try {
-  if (mode === 'serve') await serve()
-  else if (mode === 'check') process.exitCode = check()
+  if (mode === 'record' && args.length === 2) process.exitCode = record(...args)
+  else if (mode === 'check' && args.length === 0) process.exitCode = check()
   else {
-    console.error('Usage: node scripts/instruction-audit.mjs <check|serve>')
+    console.error('Usage: node scripts/instruction-audit.mjs check | record ID@version "reason"')
     process.exitCode = 2
   }
 } catch (error) {

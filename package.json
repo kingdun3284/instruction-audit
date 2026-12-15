@@ -1,17 +1,13 @@
 {
   "name": "instruction-audit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "start": "node scripts/instruction-audit.mjs serve",
     "test": "node --test",
     "check": "node scripts/repo-library.mjs check && node scripts/instruction-audit.mjs check && node --test"
-  },
-  "devDependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2"
   }
 }

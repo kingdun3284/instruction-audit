@@ -30,11 +30,19 @@ identity from session metadata, working paths or repository identifiers
 before reading conversation content. Skip uncertain matches. Inspect only
 relevant excerpts, redact private data and keep temporary analysis local.
 
-Use client tools or disposable scripts to filter records before loading
-context. Match actual `instruction_audit` → `audit` calls to successful
-results by client, session and call ID. Ignore mentions, failed, cancelled
-and unmatched calls. Count duplicate exports once. Keep distinct calls even
-if their reasons match.
+Use client tools or disposable scripts to filter before loading context.
+Pair each tool call with its completed result by client, session and call ID.
+Accept only successful pairs:
+
+- **CLI** — Identify a shell invocation of `instruction-audit.mjs record`.
+  Read the JSON line from its stdout, e.g. `{"audit":1,"id":"approval@2","reason":"Pending approval"}`.
+  Use the returned ID and reason, never re-evaluate shell text. Flag mismatches.
+- **Earlier MCP** — For `instruction_audit` → `audit` calls acknowledged with
+  `OK`, use the call arguments.
+
+Exclude examples, echoed or pasted receipts, failed or cancelled calls and
+unmatched results. Report ambiguous or truncated evidence as unverified.
+Count duplicate exports once. Keep distinct calls even if their reasons match.
 
 Merge clients, filter by exact case-sensitive ID and version, then take the
 newest **10 per rule version** by call time, unless the user specifies a
