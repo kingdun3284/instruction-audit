@@ -15,6 +15,8 @@ excerpts. Keep success out of replies. `OK` acknowledges receipt only and
 never grants approval. If unavailable or unsuccessful, follow the rule and
 flag the missing bookmark.
 
+After changing audit markers, run `node scripts/instruction-audit.mjs check`.
+
 <!-- repo-library:begin -->
 <!-- repo-library 4.0.0 | Regenerate with `node scripts/repo-library.mjs write`. -->
 
