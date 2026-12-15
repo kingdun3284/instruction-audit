@@ -83,6 +83,10 @@ Report the checkout, client registration, project files and validated ID count
 separately. Zero means no rules are marked. Never add a sample rule to activate
 audit. A passing check does not demonstrate client behavior.
 
+Verify that the audit tool can run without interrupting the intended
+workflow. If permission is required, explain the client's options and
+let the user decide.
+
 In a fresh session with history enabled, test an ordinary task governed by
 a rule marked in the root `AGENTS.md` without mentioning audit. Use a
 disposable project for synthetic rules. Check for a preceding call and matching
