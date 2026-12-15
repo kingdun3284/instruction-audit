@@ -58,8 +58,7 @@ If a reload or trust prompt is required, finish project setup first.
    from its heading up to, but excluding, `<!-- repo-library:begin -->`.
    Append it as live Markdown to the target root `AGENTS.md` outside the
    generated catalog. Create the file if absent. Skip an identical section.
-2. Verify the client loads that file. For [Claude Code](https://code.claude.com/docs/en/memory)
-   add a single `@AGENTS.md` import in project `CLAUDE.md` only if needed.
+2. Verify that the client loads the project's `AGENTS.md`.
 3. Copy [the standalone checker](../scripts/instruction-audit.mjs) unchanged
    to `scripts/instruction-audit.mjs`. Create the directory if needed. Skip an
    identical copy. No project npm install is required.
