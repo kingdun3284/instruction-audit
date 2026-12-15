@@ -17,5 +17,16 @@ To install, open the target project and ask your agent:
 
 > Install kingdun3284/instruction-audit in this project.
 
-Agents should follow the [installation guide](docs/installation.md).
-See the [specification](docs/specification.md) to mark rules or review evidence.
+Follow the [installation guide](docs/installation.md) and [mark a rule](docs/specification.md#mark-a-rule).
+
+## Review bookmarks
+
+- `$instruction-review` — all current rules
+- `$instruction-review approval` — the current version of one rule
+- `$instruction-review approval@2` — one specific version
+
+In Claude Code use `/instruction-review` with the same arguments.
+
+The [review skill](.agents/skills/instruction-review/SKILL.md) examines the latest
+10 bookmarks per rule across accessible project histories. Ask for the next
+page or append `--full` to also investigate possible missed applications.

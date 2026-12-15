@@ -1,14 +1,18 @@
 ---
-read-when: When installing, migrating or verifying instruction-audit.
+read-when: When installing, migrating or verifying instruction-audit or its review skill.
 ---
 
 # Install for the current client and project
 
 In the target Git worktree, save `TARGET=$(git rev-parse --show-toplevel)`.
 Identify the running client from the session.
-If either is unclear, ask. For an older installation, see
-[migration](#migrate-to-versioned-markers). For new installs, preserve unrelated
-edits and stop on conflicting settings, symlinks or different managed content.
+If either is unclear, ask. Preserve unrelated edits and settings.
+
+- Already using versioned markers? [Add the review skill](#install-the-review-skill)
+  without reinstalling the server.
+- Using older markers? [Migrate them](#migrate-to-versioned-markers).
+- For new installs, stop on conflicting settings, symlinks or different
+  managed content.
 
 ## Once per machine
 
@@ -63,9 +67,29 @@ If a reload or trust prompt is required, finish project setup first.
 3. Copy [the standalone checker](../scripts/instruction-audit.mjs) unchanged
    to `scripts/instruction-audit.mjs`. Create the directory if needed. Skip an
    identical copy. No project npm install is required.
-4. Leave the choice of rules to the user. Run
+4. [Install the review skill](#install-the-review-skill).
+5. Leave the choice of rules to the user. Run
    `node scripts/instruction-audit.mjs check` at the target root. Review the
    diff and untracked files. On a repeat install expect no new changes.
+
+## Install the review skill
+
+Check the destination first. Skip identical files and compare local changes
+before merging. Copy [`.agents/skills/instruction-review/`](../.agents/skills/instruction-review/SKILL.md)
+to the same path in the project, creating missing parents. If an older
+checkout lacks the skill, take it from the current upstream repository.
+Include the hidden directory in your project commit.
+
+Codex and compatible clients use that path. For Claude Code, create a
+directory link at `.claude/skills/instruction-review` pointing to
+`../../.agents/skills/instruction-review` relative to its parent.
+Preserve existing entries. Where links are unavailable, copy the folder
+instead and refresh both copies together.
+
+In a fresh session, check that `$instruction-review` (Codex) or
+`/instruction-review` (Claude Code) resolves to the project copy.
+Reviewing existing history requires access to the relevant transcripts,
+but no running MCP server or extra packages.
 
 ## Migrate to versioned markers
 
@@ -74,6 +98,7 @@ across projects using that server. Old clients sending bare IDs will fail.
 
 1. Update the machine checkout and merge the [agent rule](../AGENTS.md#instruction-audit)
    and [checker](../scripts/instruction-audit.mjs) into each adopting project.
+   [Install the review skill](#install-the-review-skill) there too.
 2. For each unversioned rule, replace `[audit:ID]` or `<!-- audit:begin ID -->`
    with `[audit:ID@1]`. Keep the ID and text. Use `[/audit]` for the closing
    line. Leave historical bookmarks untouched.

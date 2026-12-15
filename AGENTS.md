@@ -30,6 +30,6 @@ run `node scripts/instruction-audit.mjs check`.
 Start each Markdown file under `docs/` and each nested `AGENTS.md` with a `read-when` cover.
 
 - Before designing, writing, modifying or reviewing documentation. [`docs/documentation-design.md`](docs/documentation-design.md)
-- When installing, migrating or verifying instruction-audit. [`docs/installation.md`](docs/installation.md)
+- When installing, migrating or verifying instruction-audit or its review skill. [`docs/installation.md`](docs/installation.md)
 - When marking rules, changing audit behavior or interpreting session bookmarks. [`docs/specification.md`](docs/specification.md)
 <!-- repo-library:end -->
