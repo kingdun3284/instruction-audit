@@ -23,32 +23,63 @@ function outsideInlineCode(line) {
     i = ends[i]
     start = runs[i].index + runs[i][0].length
   }
-  return [...parts, line.slice(start)].join(' ')
+  return [...parts, line.slice(start)].join(' code ')
 }
 
 const validId = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
-const marker = /<!--\s*audit\s*:/i
+const marker = /^<!--\s*audit(?:\s*:|\s+(?:begin|end)\b)/i
+
+// Quoted fences end at the closing run or when the quote container ends.
+function* prose(text) {
+  let fence
+  let inComment = false
+  for (const [index, line] of text.split(/\r\n?|\n/).entries()) {
+    const prefix = /^(?: {0,3}>[ \t]?)+/.exec(line)?.[0] ?? ''
+    const depth = prefix.split('>').length - 1
+    const content = line.slice(prefix.length)
+    if (fence && depth < fence.depth) fence = null
+    if (fence) {
+      if (depth === fence.depth && fence.close.test(content)) fence = null
+      continue
+    }
+    const opener = !inComment && /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(content)
+    if (opener && !(opener[1][0] === '`' && opener[2].includes('`'))) {
+      const run = opener[1]
+      fence = { depth, close: new RegExp('^ {0,3}' + run[0] + '{' + run.length + ',}[ \\t]*$') }
+      continue
+    }
+    if (!inComment && /^( {4}| {0,3}\t)/.test(content)) continue
+    let rest = content.includes('`') ? outsideInlineCode(content) : content
+    let visible = ''
+    let marked = false
+    while (rest) {
+      if (inComment) {
+        const end = rest.indexOf('-->')
+        if (end < 0) break
+        rest = rest.slice(end + 3)
+        inComment = false
+        continue
+      }
+      const start = rest.indexOf('<!--')
+      marked = start >= 0 && marker.test(rest.slice(start))
+      if (start < 0 || marked) {
+        visible += rest
+        break
+      }
+      visible += rest.slice(0, start)
+      rest = rest.slice(start + 4)
+      inComment = true
+    }
+    if (visible.trim()) yield { number: index + 1, line: line.trim(), marked }
+  }
+}
 
 function checkFile(file, text, ids, errors) {
   const stack = []
-  let fence
-  for (const [index, line] of text.split(/\r\n?|\n/).entries()) {
-    const location = file + ':' + (index + 1)
-    if (fence) {
-      if (fence.test(line)) fence = null
-      continue
-    }
-    const opener = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
-    if (opener && !(opener[1][0] === '`' && opener[2].includes('`'))) {
-      const run = opener[1]
-      fence = new RegExp('^ {0,3}' + run[0] + '{' + run.length + ',}[ \\t]*$')
-      continue
-    }
-    // Top-level indented code and inline code can contain marker examples.
-    if (/^( {4}| {0,3}\t)/.test(line)) continue
-    const trimmed = line.trim()
-    if (!marker.test(trimmed) || !marker.test(outsideInlineCode(trimmed))) {
-      if (trimmed && stack.length) stack.at(-1).hasBody = true
+  for (const { number, line: trimmed, marked } of prose(text)) {
+    const location = file + ':' + number
+    if (!marked) {
+      if (stack.length) stack.at(-1).hasBody = true
       continue
     }
 

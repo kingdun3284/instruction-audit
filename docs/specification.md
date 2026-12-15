@@ -1,78 +1,55 @@
 ---
-read-when: When writing marked instructions, changing audit behavior or interpreting session bookmarks.
+read-when: When marking rules, changing audit behavior or interpreting session bookmarks.
 ---
 
-# Instruction audit specification
+# Instruction audit
 
-## Scope
-
-Keep the repo-library cover first. Its `read-when` selects the document.
-A pair of standalone HTML comments selects instructions inside the body.
-Only instructions between the markers opt in.
+## Mark a rule
 
 ```markdown
 ---
-read-when: When planning API changes.
+read-when: When changing an existing API.
 ---
 
-<!-- audit:begin api.approval -->
-Explain the proposed API change and wait for approval before editing.
-
-Once approved, proceed without requesting approval again for the same change.
+<!-- audit:begin api.compatibility -->
+Keep existing field names unless the caller approves a breaking change.
 <!-- audit:end -->
 ```
 
-## Marker syntax and identity
+Markers never load a document. In a repo-library project keep the cover
+first and refresh the catalog after adding documents or changing covers.
+The checker also scans files outside that catalog.
 
-Use the two comment lines shown above, with exactly one space between tokens.
-Replace `api.approval` with a stable, case-sensitive ID matching
-`[A-Za-z0-9][A-Za-z0-9._-]*`. Each ID belongs to one block in the entire
-repository, even when the documents have mutually exclusive `read-when`
-conditions. For example, use `api.compatibility` and `database.compatibility`
-for different rules. A duplicate error points to both declarations.
+Use standalone top-level comments as shown, with single spaces between
+tokens and at most three leading spaces. IDs match `[A-Za-z0-9][A-Za-z0-9._-]*`
+and are case-sensitive and unique across the repository, even for mutually
+exclusive reading conditions. Retain the ID when rewording the same rule.
 
-Use standalone markers at the top level, indented by at most three spaces.
-Include nonblank instruction text outside code blocks between them.
-Keep the ID when rewording the same policy.
-Use distinct IDs for independent rules you want to study separately.
+Close each block in the same file. Headings do not end it. No nesting or
+overlap. Include instruction text outside code blocks and HTML comments.
+If the scope is ambiguous, follow the underlying rule and report the
+markup problem without guessing the ID.
 
-A block can span paragraphs or lists. Close it in the same file. No nesting,
-overlap or implicit end at a heading. Ignore examples inside code fences.
-If boundaries are ambiguous, report the markup problem instead of guessing
-the ID. The underlying instructions still apply.
+## Check a worktree
 
-## Validation scope
+Run `node scripts/instruction-audit.mjs check` from the project root.
+It reads tracked and non-ignored untracked `.md` and `.markdown` files
+regardless of extension case, skipping deleted files and symlinks.
+Exit codes are 0 for valid, 1 for marker errors and 2 for usage or runtime errors.
 
-The [checker](installation.md#check-the-markers) reads regular `.md` and
-`.markdown` files (case-insensitive) tracked by Git or untracked and not
-ignored. Deleted files and symbolic links are skipped. It reserves HTML
-comments starting with `audit:` for markers. Use top-level backtick or tilde
-fences for examples. The checker is line-based and also skips indented code
-and single-line inline code examples. It does not parse arbitrary Markdown
-containers or decide whether prose is a meaningful instruction.
+The line-based checker skips backtick and tilde fences (including blockquotes),
+indented code and single-line code spans. It reserves `audit:` comments and
+flags `audit begin` or `audit end` missing the colon. It cannot detect every
+Markdown construction or determine whether prose is a useful instruction.
 
-## Before every application
+## Review evidence
 
-Call `audit` immediately before each distinct decision or action guided by a
-marked instruction. Reading the rule alone does not trigger a call. If two
-rules influence one decision, call once per ID. Reuse an ID every time its
-rule applies, including later turns. A single decision carried out through
-multiple shell commands needs one call unless the rule applies independently
-to each command.
+See [the agent rule](../AGENTS.md#instruction-audit) for timing and arguments.
+Match each call to its result by call ID. In Codex CLI pair `function_call`
+with `function_call_output`. In Claude Code pair `tool_use.id` with
+`tool_result.tool_use_id`. Check the request and subsequent action against
+the stated reason. Exclude failed or cancelled calls.
 
-Give a short observable reason, such as “The API proposal has no approval yet.”
-Omit credentials, private excerpts and unrelated context. Keep ordinary replies
-free of audit summaries. If the tool fails or is unavailable, keep following
-the instruction and disclose the missing bookmark briefly. Never infer consent
-from a successful tool call.
-
-The server validates the two fields. It cannot inspect source documents,
-confirm that an ID exists, enforce timing or decide whether a rule applies.
-
-## Checking the evidence
-
-Pair the client tool call with its successful result using the call ID.
-Check the surrounding request and subsequent action. A cancelled call or an
-error does not count as a successful acknowledgement. An OK response confirms
-acceptance only. If the client drops arguments, clears history or disables
-persistence, there is no independent recovery log.
+The server checks argument format only. It cannot confirm an ID exists or
+a decision followed the rule. If the client omits or clears the transcript,
+there is no separate record.

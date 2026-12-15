@@ -1,16 +1,19 @@
 # Working on instruction-audit
 
-Run `npm run check` after changes. Keep the server stateless and its standard
-output reserved for MCP.
+Use Node.js 22.12+ and Git. Run `npm ci` on first setup and `npm run check`
+after changes. Keep the server stateless and reserve stdout for MCP.
 
 ## Instruction Audit
 
-Immediately before each application of a rule between
-`<!-- audit:begin ID -->` and `<!-- audit:end -->`, call the
-`instruction_audit` MCP tool `audit` once per applicable ID with that `id`
-and a brief factual `reason`. Omit secrets. Reading alone and code examples
-never trigger calls. Keep successful calls out of replies. If the tool is
-unavailable or fails, follow the rule and flag the missing bookmark.
+Immediately before applying a rule enclosed by `<!-- audit:begin ID -->` and
+`<!-- audit:end -->`, call `audit` on `instruction_audit` once per applicable ID
+per decision, even on later turns. Multiple commands for one decision count
+once. Reading alone and examples never trigger calls.
+
+Pass the exact `id` and a brief factual `reason` without secrets or private
+excerpts. Keep success out of replies. `OK` acknowledges receipt only and
+never grants approval. If unavailable or unsuccessful, follow the rule and
+flag the missing bookmark.
 
 <!-- repo-library:begin -->
 <!-- repo-library 4.0.0 | Regenerate with `node scripts/repo-library.mjs write`. -->
@@ -22,6 +25,6 @@ unavailable or fails, follow the rule and flag the missing bookmark.
 
 Start each Markdown file under `docs/` and each nested `AGENTS.md` with a `read-when` cover.
 
-- When connecting an MCP client, enabling markers in a project or checking session history. [`docs/installation.md`](docs/installation.md)
-- When writing marked instructions, changing audit behavior or interpreting session bookmarks. [`docs/specification.md`](docs/specification.md)
+- When installing instruction-audit or verifying an existing installation. [`docs/installation.md`](docs/installation.md)
+- When marking rules, changing audit behavior or interpreting session bookmarks. [`docs/specification.md`](docs/specification.md)
 <!-- repo-library:end -->

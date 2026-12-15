@@ -87,3 +87,42 @@ test('preserves spaces at the end of the worktree path', { skip: process.platfor
   assert.equal(result.status, 1)
   assert.match(result.stderr, /AGENTS.md:1 Unexpected closing marker/)
 })
+
+test('ignores quoted fences without hiding subsequent top-level markers', t => {
+  const { put, run } = project(t)
+  put('guide.md', [
+    '> ```md', '> ' + begin('same'), '> example', '> ' + end, '> ```',
+    '> > ~~~~', '> > ' + end, '> > ~~~', '> > ' + end, '> > ~~~~',
+    '> ```md', '> ' + end, '', block('same')
+  ].join('\n'))
+  const result = run('check')
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /checked 1 unique/)
+})
+
+test('reports missing colons without reserving unrelated HTML comments', t => {
+  const { put, run } = project(t)
+  put('guide.md', [
+    '<!-- audit results -->', '<!-- audit begin example -->', 'Body',
+    '<!-- audit end -->', 'Use `<!-- audit end -->` as a negative example.'
+  ].join('\n'))
+  const result = run('check')
+  assert.equal(result.status, 1)
+  assert.deepEqual(result.stderr.trim().split('\n').map(line => line.split(' ')[0]), ['guide.md:2', 'guide.md:4'])
+})
+
+test('comments alone cannot fill a block, but visible text still counts', t => {
+  const { put, run } = project(t)
+  put('guide.md', [
+    begin('single'), '<!-- later --> <!-- todo -->', end,
+    begin('multi'), '<!--', 'commented out', '-->', end,
+    begin('real'), '<!-- note --> Do this. <!-- note -->', end,
+    begin('quote'), '> <!-- only -->', end
+  ].join('\n'))
+  const result = run('check')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /guide.md:1 Empty/)
+  assert.match(result.stderr, /guide.md:4 Empty/)
+  assert.match(result.stderr, /guide.md:12 Empty/)
+  assert.equal(result.stderr.trim().split('\n').length, 3)
+})

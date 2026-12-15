@@ -1,88 +1,81 @@
 ---
-read-when: When connecting an MCP client, enabling markers in a project or checking session history.
+read-when: When installing instruction-audit or verifying an existing installation.
 ---
 
-# Connect a client
+# Install for the current client and project
 
-Clone this private repository once. From its root, use Node.js 22.12+ and run
-`npm ci` followed by `npm run check`. Get the two absolute paths with
-`node -p "process.execPath"` and `node -p "require('node:path').resolve('src/server.mjs')"`.
-Use those paths in your client's stdio configuration. Merge the entry into
-existing settings and keep the server name stable. No token or network service
-is needed at runtime.
+In the target Git worktree, save `TARGET=$(git rev-parse --show-toplevel)`.
+Identify the running client from the session.
+If either is unclear, ask. Preserve unrelated edits and settings. Stop on a
+conflicting installation, symlink destination or different managed content.
 
-For Codex, the TOML entry is:
+## Once per machine
 
-```toml
-[mcp_servers.instruction_audit]
-command = "/absolute/path/to/node"
-args = ["/absolute/path/to/instruction-audit/src/server.mjs"]
-```
-
-For clients accepting an MCP JSON configuration, such as Claude Code and Cursor:
-
-```json
-{
-  "mcpServers": {
-    "instruction_audit": {
-      "command": "/absolute/path/to/node",
-      "args": ["/absolute/path/to/instruction-audit/src/server.mjs"]
-    }
-  }
-}
-```
-
-## Adopt in a repository
-
-Copy this section once into the root `AGENTS.md`, outside the generated
-repo-library catalog. Check that your client loads that file or points to it
-from its own instructions. Leave individual documents free of setup text.
-
-```markdown
-## Instruction Audit
-
-Immediately before each application of a rule between
-`<!-- audit:begin ID -->` and `<!-- audit:end -->`, call the
-`instruction_audit` MCP tool `audit` once per applicable ID with that `id`
-and a brief factual `reason`. Omit secrets. Reading alone and code examples
-never trigger calls. Keep successful calls out of replies. If the tool is
-unavailable or fails, follow the rule and flag the missing bookmark.
-```
-
-Use the [marker specification](specification.md) for individual opt-ins.
-The server does not scan files or change agent instructions.
-
-## Check the markers
-
-Copy [instruction-audit.mjs](../scripts/instruction-audit.mjs) unchanged into
-the adopting repository's `scripts/` directory. From its root run:
+Use Git, Node.js 22.12+, npm and read access to the private repository.
+If `$HOME/.instruction-audit` is absent, run:
 
 ```sh
-node scripts/instruction-audit.mjs check
+git clone https://github.com/kingdun3284/instruction-audit.git "$HOME/.instruction-audit"
 ```
 
-Only Git and Node.js are needed for this step. Run it alongside the
-repo-library check in CI. The checker reads the current Git worktree,
-including unstaged changes. It never edits instructions or generates IDs.
-Exit status 0 means valid, 1 reports marker errors with file and line,
-and 2 signals a usage or execution error. A clean check does not verify
-client configuration or prove the model calls the tool.
+For an existing checkout, verify its root and origin, and check
+`git status --short`. Reuse a clean checkout of this repository without
+pulling. Leave local changes untouched and report them before continuing.
 
-## Smoke test
+From that checkout, run `npm ci` on first install or if dependencies are
+missing or invalid (`npm ls --all`). Run `npm run check`. In the same shell:
 
-In a disposable session with history enabled, ask the agent to call
-`audit` twice with ID `probe` and reason `Synthetic scope check`.
-Check for two distinct calls and two matching OK results in the transcript.
-Then try an ordinary request without mentioning audit. In a test project
-put a marked rule in a document selected by that request and another in an
-unrelated document. Check that the matching call precedes the action, recurs
-on a second application and never fires for the unrelated rule.
-Client tool panels may show the call even when the reply stays clean.
+```sh
+NODE=$(node -p process.execPath)
+SERVER="$HOME/.instruction-audit/src/server.mjs"
+cd "$TARGET"
+```
 
-Local tests with synthetic model responses verified one successful call,
-arguments and matching result in Codex CLI 0.172.0 and Claude Code 2.1.341.
-In Codex, match the tool namespace and name, then pair `function_call` with
-`function_call_output` by `call_id`. In Claude Code, pair `tool_use.id` with
-`tool_result.tool_use_id`. Other clients, including Cursor, need their own
-history check. A successful transport test alone cannot establish that an
-agent will remember every application.
+## Once per client
+
+Register only the current local client. First check its effective
+`instruction_audit` entry. Reuse an enabled match. Report conflicting commands,
+disabled entries or project overrides without replacing them.
+Add an entry only if missing:
+
+- [Codex](https://developers.openai.com/codex/mcp/) — inspect with
+  `codex mcp get instruction_audit`, then run
+  `codex mcp add instruction_audit -- "$NODE" "$SERVER"`.
+- [Claude Code](https://code.claude.com/docs/en/mcp) — inspect with
+  `claude mcp get instruction_audit`, then run
+  `claude mcp add --scope user instruction_audit -- "$NODE" "$SERVER"`.
+- [Cursor](https://cursor.com/docs/context/mcp) — merge
+  `"instruction_audit": {"command":"NODE","args":["SERVER"]}` into
+  `mcpServers` in `~/.cursor/mcp.json`, creating missing objects. Substitute
+  actual paths, preserving all other settings.
+
+Check registration again from the target project. Never print credentials.
+If a reload or trust prompt is required, finish project setup first.
+
+## Once per project
+
+1. Copy only the [Instruction Audit section](../AGENTS.md#instruction-audit)
+   from its heading up to, but excluding, `<!-- repo-library:begin -->`.
+   Append it as live Markdown to the target root `AGENTS.md` outside the
+   generated catalog. Create the file if absent. Skip an identical section.
+2. Verify the client loads that file. For [Claude Code](https://code.claude.com/docs/en/memory)
+   add a single `@AGENTS.md` import in project `CLAUDE.md` only if needed.
+3. Copy [the standalone checker](../scripts/instruction-audit.mjs) unchanged
+   to `scripts/instruction-audit.mjs`. Create the directory if needed. Skip an
+   identical copy. No project npm install is required.
+4. Leave the choice of rules to the user. Run
+   `node scripts/instruction-audit.mjs check` at the target root. Review the
+   diff and untracked files. On a repeat install expect no new changes.
+
+## Verify and report
+
+Report the checkout, client registration, project files and validated ID count
+separately. Zero means no rules are marked. Never add a sample rule to activate
+audit. A passing check does not demonstrate client behavior.
+
+In a fresh session with history enabled, test an ordinary task governed by
+a marked rule without mentioning audit. Use a disposable project for synthetic
+rules. Check that each application has a preceding call and matching result,
+and that reading alone and unrelated rules produce none. If you cannot start
+a fresh session, report this test as pending. To isolate connection problems,
+request a direct call with ID `probe` in a separate session.
