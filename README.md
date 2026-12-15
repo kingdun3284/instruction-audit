@@ -4,13 +4,13 @@ Leave a searchable bookmark in AI session history just before an agent applies
 a rule you selected.
 
 ```markdown
-[audit:approval]
+[audit:approval@1]
 Obtain approval before implementing changes.
 [/audit]
 ```
 
 The agent calls `audit` with a short reason, for example
-`{"id":"approval","reason":"The proposed API change is awaiting approval."}`.
+`{"id":"approval@1","reason":"The proposed API change is awaiting approval."}`.
 The server keeps no records. Missing bookmarks cannot prove a rule was ignored.
 
 To install, open the target project and ask your agent:

@@ -6,8 +6,8 @@ read-when: When installing, migrating or verifying instruction-audit.
 
 In the target Git worktree, save `TARGET=$(git rev-parse --show-toplevel)`.
 Identify the running client from the session.
-If either is unclear, ask. For a project using HTML markers, go to
-[migration](#migrate-html-markers). For new installs, preserve unrelated
+If either is unclear, ask. For an older installation, see
+[migration](#migrate-to-versioned-markers). For new installs, preserve unrelated
 edits and stop on conflicting settings, symlinks or different managed content.
 
 ## Once per machine
@@ -67,15 +67,19 @@ If a reload or trust prompt is required, finish project setup first.
    `node scripts/instruction-audit.mjs check` at the target root. Review the
    diff and untracked files. On a repeat install expect no new changes.
 
-## Migrate HTML markers
+## Migrate to versioned markers
 
-Clients can strip standalone HTML comments before the model sees them.
-From an updated checkout, merge the [agent rule](../AGENTS.md#instruction-audit)
-and [checker](../scripts/instruction-audit.mjs) into the project together.
-Replace `<!-- audit:begin ID -->` with `[audit:ID]` and `<!-- audit:end -->`
-with `[/audit]` on their own lines. Keep existing IDs and rule text.
-Run `node scripts/instruction-audit.mjs check` and confirm the expected ID count.
-The MCP tool and its arguments are unchanged.
+The shared MCP server now requires `ID@version`. Coordinate the switch
+across projects using that server. Old clients sending bare IDs will fail.
+
+1. Update the machine checkout and merge the [agent rule](../AGENTS.md#instruction-audit)
+   and [checker](../scripts/instruction-audit.mjs) into each adopting project.
+2. For each unversioned rule, replace `[audit:ID]` or `<!-- audit:begin ID -->`
+   with `[audit:ID@1]`. Keep the ID and text. Use `[/audit]` for the closing
+   line. Leave historical bookmarks untouched.
+3. Run `node scripts/instruction-audit.mjs check` in each project and
+   confirm the expected ID count. Restart the MCP server and start a fresh
+   session to load the new schema and rules.
 
 ## Verify and report
 
@@ -92,4 +96,4 @@ a rule marked in the root `AGENTS.md` without mentioning audit. Use a
 disposable project for synthetic rules. Check for a preceding call and matching
 result on each application, and none for reading alone or unrelated rules.
 If you cannot start a fresh session, report this test as pending. To isolate
-connection problems, request a direct call with ID `probe` in a separate session.
+connection problems, request a direct call with ID `probe@1` in a separate session.

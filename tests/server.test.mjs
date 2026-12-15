@@ -22,7 +22,7 @@ test('audit over MCP stdio from a different working directory', async t => {
   assert.deepEqual(tools.map(tool => tool.name), ['audit'])
   assert.deepEqual(tools[0].inputSchema.required.sort(), ['id', 'reason'])
   const call = args => client.callTool({ name: 'audit', arguments: args })
-  const args = { id: 'api.approval-v1', reason: '尚未確認 API 改動方案。' }
+  const args = { id: 'api.approval@1', reason: '尚未確認 API 改動方案。' }
 
   await t.test('each application gets a minimal acknowledgement', async () => {
     for (let i = 0; i < 2; i++) {
@@ -31,9 +31,18 @@ test('audit over MCP stdio from a different working directory', async t => {
       assert.deepEqual(result.content, [{ type: 'text', text: 'OK' }])
     }
   })
+  await t.test('independent sessions may report different text versions in any order', async () => {
+    for (const id of ['approval@12', 'approval@1']) {
+      assert.ok(!(await call({ ...args, id })).isError)
+    }
+    for (const id of ['approval', 'approval@', 'approval@0', 'approval@01', 'approval@-1',
+      'approval@1.2', 'approval@1@2', '@1', 'approval@v1']) {
+      assert.equal((await call({ ...args, id })).isError, true, id)
+    }
+  })
   await t.test('reject missing, invalid and extra fields', async () => {
     for (const bad of [
-      {}, { id: 'approval' }, { reason: 'pending' }, { ...args, id: 'two ids' },
+      {}, { id: 'approval@1' }, { reason: 'pending' }, { ...args, id: 'two ids@1' },
       { ...args, id: '' }, { ...args, reason: '  ' }, { ...args, reason: 5 },
       { ...args, action: 'duplicate metadata' }
     ]) assert.equal((await call(bad)).isError, true)

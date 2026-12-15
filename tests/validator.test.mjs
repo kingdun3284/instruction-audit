@@ -5,9 +5,9 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const begin = id => '[audit:' + id + ']'
+const begin = (id, version = 1) => '[audit:' + id + '@' + version + ']'
 const end = '[/audit]'
-const block = id => [begin(id), 'Check the API.', end].join('\n')
+const block = (id, version) => [begin(id, version), 'Check the API.', end].join('\n')
 
 function project(t, name = 'project') {
   const base = mkdtempSync(join(tmpdir(), 'audit-check-'))
@@ -29,13 +29,28 @@ test('standalone copy checks the whole working tree and reports both duplicate l
   const { root, git, put, run } = project(t)
   put('AGENTS.md', block('api.compatibility'))
   git('add', 'AGENTS.md')
-  const doc = '---\r\nread-when: When editing APIs.\r\n---\r\n' + block('api.compatibility')
+  const doc = '---\r\nread-when: When editing APIs.\r\n---\r\n' + block('api.compatibility', 12)
   put('docs/API rules.MD', doc)
   const result = run('check')
   assert.equal(result.status, 1)
   assert.match(result.stderr, /docs\/API rules.MD:4 Duplicate audit ID "api.compatibility". First declared at AGENTS.md:1/)
   assert.equal(readFileSync(join(root, 'docs/API rules.MD'), 'utf8'), doc)
   put('AGENTS.md', block('API.compatibility'))
+  assert.equal(run('check').status, 0)
+})
+
+test('missing versions suggest migration and malformed versions fail', t => {
+  const { put, run } = project(t)
+  put('rules.md', '[audit:old.id]\nExisting rule\n[/audit]')
+  const old = run('check')
+  assert.equal(old.status, 1)
+  assert.match(old.stderr, /rules.md:1 .*\[audit:old\.id@1\]/)
+  const invalid = ['', '0', '01', '-1', '1.2', '1@2', 'v1']
+  put('rules.md', invalid.map((v, i) => block('rule' + i, v)).join('\n'))
+  const result = run('check')
+  assert.equal(result.status, 1)
+  assert.equal(result.stderr.match(/Invalid audit version/g)?.length, invalid.length)
+  put('rules.md', block('old.id', 12))
   assert.equal(run('check').status, 0)
 })
 
@@ -122,7 +137,7 @@ test('old HTML markers prompt migration while examples and ordinary comments sta
   ].join('\n'))
   const result = run('check')
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /guide.md:1 .*\[audit:old.id\]/)
+  assert.match(result.stderr, /guide.md:1 .*\[audit:old.id@1\]/)
   assert.match(result.stderr, /guide.md:3 .*\[\/audit\]/)
   assert.equal(result.stderr.trim().split('\n').length, 2)
 })
@@ -131,8 +146,8 @@ test('the literal protocol and rule work together in an adopted AGENTS.md', t =>
   const { put, run } = project(t)
   const source = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8')
   const protocol = source.slice(source.indexOf('## Instruction Audit'), source.indexOf('<!-- repo-library:begin -->'))
-  assert.ok(protocol.includes('`[audit:ID]`') && protocol.includes('`[/audit]`'))
-  put('AGENTS.md', protocol + '[audit:approval]\nAsk for approval.\n[/audit]\n')
+  assert.ok(protocol.includes('`[audit:ID@version]`') && protocol.includes('`[/audit]`'))
+  put('AGENTS.md', protocol + '[audit:approval@1]\nAsk for approval.\n[/audit]\n')
   const result = run('check')
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /checked 1 unique/)

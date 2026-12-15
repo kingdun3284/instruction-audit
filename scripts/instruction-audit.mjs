@@ -86,7 +86,7 @@ function checkFile(file, text, ids, errors) {
   for (const { number, line: trimmed, marked, legacy } of prose(text)) {
     const location = file + ':' + number
     if (legacy) {
-      const replacement = legacy[1].toLowerCase() === 'end' ? '[/audit]' : '[audit:' + (legacy[2] ?? 'ID') + ']'
+      const replacement = legacy[1].toLowerCase() === 'end' ? '[/audit]' : '[audit:' + (legacy[2] ?? 'ID') + '@1]'
       errors.push(location + ' Legacy HTML marker. Replace with ' + replacement + '.')
       continue
     }
@@ -102,14 +102,16 @@ function checkFile(file, text, ids, errors) {
       continue
     }
 
-    const begin = /^\[audit:([^\]]*)\]$/.exec(trimmed)
+    const begin = /^\[audit:([^@\]]*)(?:@([^\]]*))?\]$/.exec(trimmed)
     if (!begin) {
-      errors.push(location + ' Malformed audit marker. Use a standalone [audit:ID] or [/audit].')
+      errors.push(location + ' Malformed audit marker. Use a standalone [audit:ID@version] or [/audit].')
       continue
     }
-    const id = begin[1]
+    const [, id, version] = begin
     if (!id.trim()) errors.push(location + ' Missing audit ID.')
     else if (!validId.test(id)) errors.push(location + ' Invalid audit ID.')
+    else if (version === undefined) errors.push(location + ' Missing audit version. Start with [audit:' + id + '@1].')
+    else if (!/^[1-9][0-9]*$/.test(version)) errors.push(location + ' Invalid audit version. Use a positive integer without leading zeros.')
     else if (ids.has(id)) errors.push(location + ' Duplicate audit ID "' + id + '". First declared at ' + ids.get(id) + '.')
     else ids.set(id, location)
 

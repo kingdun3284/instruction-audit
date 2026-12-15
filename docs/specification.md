@@ -11,7 +11,7 @@ read-when: When marking rules, changing audit behavior or interpreting session b
 read-when: When changing an existing API.
 ---
 
-[audit:api.compatibility]
+[audit:api.compatibility@1]
 Keep existing field names unless the caller approves a breaking change.
 [/audit]
 ```
@@ -22,9 +22,14 @@ The checker also scans files outside that catalog.
 
 Put each marker on its own top-level line with at most three leading
 spaces. Keep the brackets visible, outside comments and code.
-IDs match `[A-Za-z0-9][A-Za-z0-9._-]*`
-and are case-sensitive and unique across the repository, even for mutually
-exclusive reading conditions. Retain the ID when rewording the same rule.
+Use `[audit:ID@version]`. The base ID matches `[A-Za-z0-9][A-Za-z0-9._-]*`
+and is case-sensitive and unique across the repository, regardless of
+version. Two blocks cannot share the same ID, even under different covers.
+
+Start at `@1`. Use positive decimal integers without leading zeros. Each
+time you edit the marked text, keep the ID and increment the version by
+one, even for punctuation or wording changes. The checker validates the
+current files only. Authors are responsible for increments.
 
 Close each block in the same file. Headings do not end it. No nesting or
 overlap. Include instruction text outside code blocks and HTML comments.
@@ -49,6 +54,12 @@ Match each call to its result by call ID. In Codex CLI pair `function_call`
 with `function_call_output`. In Claude Code pair `tool_use.id` with
 `tool_result.tool_use_id`. Check the request and subsequent action against
 the stated reason. Exclude failed or cancelled calls.
+
+Group successful calls by the exact version reported in the session.
+An older session can still use `approval@1` after `approval@2` is committed.
+Keep past calls without a version in a separate `unversioned` group.
+Never assign a version from the timestamp or current checkout. If the
+corresponding text cannot be recovered, say so.
 
 The server checks argument format only. It cannot confirm an ID exists or
 a decision followed the rule. If the client omits or clears the transcript,
