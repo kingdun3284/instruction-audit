@@ -27,10 +27,12 @@ function outsideInlineCode(line) {
 }
 
 const validId = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
-const marker = /^<!--\s*audit(?:\s*:|\s+(?:begin|end)\b)/i
+const legacyMarker = /^<!--\s*audit(?:\s*:\s*|\s+)(begin|end)\b(?:\s+([a-z0-9._-]+))?/i
 
 // Quoted fences end at the closing run or when the quote container ends.
 function* prose(text) {
+  const references = new Set(Array.from(text.matchAll(/^ {0,3}(\[audit\s+[^\]\r\n]+\]):/gim),
+    match => match[1].toLowerCase()))
   let fence
   let inComment = false
   for (const [index, line] of text.split(/\r\n?|\n/).entries()) {
@@ -51,7 +53,7 @@ function* prose(text) {
     if (!inComment && /^( {4}| {0,3}\t)/.test(content)) continue
     let rest = content.includes('`') ? outsideInlineCode(content) : content
     let visible = ''
-    let marked = false
+    let legacy
     while (rest) {
       if (inComment) {
         const end = rest.indexOf('-->')
@@ -61,8 +63,8 @@ function* prose(text) {
         continue
       }
       const start = rest.indexOf('<!--')
-      marked = start >= 0 && marker.test(rest.slice(start))
-      if (start < 0 || marked) {
+      legacy = start >= 0 && legacyMarker.exec(rest.slice(start))
+      if (start < 0 || legacy) {
         visible += rest
         break
       }
@@ -70,32 +72,42 @@ function* prose(text) {
       rest = rest.slice(start + 4)
       inComment = true
     }
-    if (visible.trim()) yield { number: index + 1, line: line.trim(), marked }
+    if (!visible.trim()) continue
+    // Link labels can start with "Audit:". Only standalone markers opt in.
+    const plain = visible.trim().replace(/\[audit:[^\]]*\](?=\(|\[(?!\/audit\])|:)/gi, '')
+    const marked = /\[\s*(?:audit\s*:|\/\s*audit\b)/i.test(plain) ||
+      (/^\[audit(?:\s+[^\]]*)?\]$/i.test(plain) && !references.has(plain.toLowerCase()))
+    yield { number: index + 1, line: line.trim(), marked, legacy }
   }
 }
 
 function checkFile(file, text, ids, errors) {
   const stack = []
-  for (const { number, line: trimmed, marked } of prose(text)) {
+  for (const { number, line: trimmed, marked, legacy } of prose(text)) {
     const location = file + ':' + number
+    if (legacy) {
+      const replacement = legacy[1].toLowerCase() === 'end' ? '[/audit]' : '[audit:' + (legacy[2] ?? 'ID') + ']'
+      errors.push(location + ' Legacy HTML marker. Replace with ' + replacement + '.')
+      continue
+    }
     if (!marked) {
       if (stack.length) stack.at(-1).hasBody = true
       continue
     }
 
-    if (trimmed === '<!-- audit:end -->') {
+    if (trimmed === '[/audit]') {
       const block = stack.pop()
       if (!block) errors.push(location + ' Unexpected closing marker.')
       else if (!block.hasBody) errors.push(block.location + ' Empty audit block for "' + block.id + '".')
       continue
     }
 
-    const begin = /^<!-- audit:begin(?: (.*))? -->$/.exec(trimmed)
+    const begin = /^\[audit:([^\]]*)\]$/.exec(trimmed)
     if (!begin) {
-      errors.push(location + ' Malformed audit marker. Use a standalone <!-- audit:begin ID --> or <!-- audit:end -->.')
+      errors.push(location + ' Malformed audit marker. Use a standalone [audit:ID] or [/audit].')
       continue
     }
-    const id = begin[1] ?? ''
+    const id = begin[1]
     if (!id.trim()) errors.push(location + ' Missing audit ID.')
     else if (!validId.test(id)) errors.push(location + ' Invalid audit ID.')
     else if (ids.has(id)) errors.push(location + ' Duplicate audit ID "' + id + '". First declared at ' + ids.get(id) + '.')

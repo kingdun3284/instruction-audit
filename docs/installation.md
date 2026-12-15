@@ -1,13 +1,14 @@
 ---
-read-when: When installing instruction-audit or verifying an existing installation.
+read-when: When installing, migrating or verifying instruction-audit.
 ---
 
 # Install for the current client and project
 
 In the target Git worktree, save `TARGET=$(git rev-parse --show-toplevel)`.
 Identify the running client from the session.
-If either is unclear, ask. Preserve unrelated edits and settings. Stop on a
-conflicting installation, symlink destination or different managed content.
+If either is unclear, ask. For a project using HTML markers, go to
+[migration](#migrate-html-markers). For new installs, preserve unrelated
+edits and stop on conflicting settings, symlinks or different managed content.
 
 ## Once per machine
 
@@ -66,6 +67,16 @@ If a reload or trust prompt is required, finish project setup first.
    `node scripts/instruction-audit.mjs check` at the target root. Review the
    diff and untracked files. On a repeat install expect no new changes.
 
+## Migrate HTML markers
+
+Clients can strip standalone HTML comments before the model sees them.
+From an updated checkout, merge the [agent rule](../AGENTS.md#instruction-audit)
+and [checker](../scripts/instruction-audit.mjs) into the project together.
+Replace `<!-- audit:begin ID -->` with `[audit:ID]` and `<!-- audit:end -->`
+with `[/audit]` on their own lines. Keep existing IDs and rule text.
+Run `node scripts/instruction-audit.mjs check` and confirm the expected ID count.
+The MCP tool and its arguments are unchanged.
+
 ## Verify and report
 
 Report the checkout, client registration, project files and validated ID count
@@ -73,8 +84,8 @@ separately. Zero means no rules are marked. Never add a sample rule to activate
 audit. A passing check does not demonstrate client behavior.
 
 In a fresh session with history enabled, test an ordinary task governed by
-a marked rule without mentioning audit. Use a disposable project for synthetic
-rules. Check that each application has a preceding call and matching result,
-and that reading alone and unrelated rules produce none. If you cannot start
-a fresh session, report this test as pending. To isolate connection problems,
-request a direct call with ID `probe` in a separate session.
+a rule marked in the root `AGENTS.md` without mentioning audit. Use a
+disposable project for synthetic rules. Check for a preceding call and matching
+result on each application, and none for reading alone or unrelated rules.
+If you cannot start a fresh session, report this test as pending. To isolate
+connection problems, request a direct call with ID `probe` in a separate session.

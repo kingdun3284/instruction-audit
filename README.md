@@ -4,9 +4,9 @@ Leave a searchable bookmark in AI session history just before an agent applies
 a rule you selected.
 
 ```markdown
-<!-- audit:begin approval -->
+[audit:approval]
 Obtain approval before implementing changes.
-<!-- audit:end -->
+[/audit]
 ```
 
 The agent calls `audit` with a short reason, for example

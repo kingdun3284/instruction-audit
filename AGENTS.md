@@ -5,8 +5,8 @@ after changes. Keep the server stateless and reserve stdout for MCP.
 
 ## Instruction Audit
 
-Immediately before applying a rule enclosed by `<!-- audit:begin ID -->` and
-`<!-- audit:end -->`, call `audit` on `instruction_audit` once per applicable ID
+Immediately before applying a rule enclosed by `[audit:ID]` and
+`[/audit]`, call `audit` on `instruction_audit` once per applicable ID
 per decision, even on later turns. Multiple commands for one decision count
 once. Reading alone and examples never trigger calls.
 
@@ -28,6 +28,6 @@ After changing audit markers, run `node scripts/instruction-audit.mjs check`.
 Start each Markdown file under `docs/` and each nested `AGENTS.md` with a `read-when` cover.
 
 - Before designing, writing, modifying or reviewing documentation. [`docs/documentation-design.md`](docs/documentation-design.md)
-- When installing instruction-audit or verifying an existing installation. [`docs/installation.md`](docs/installation.md)
+- When installing, migrating or verifying instruction-audit. [`docs/installation.md`](docs/installation.md)
 - When marking rules, changing audit behavior or interpreting session bookmarks. [`docs/specification.md`](docs/specification.md)
 <!-- repo-library:end -->

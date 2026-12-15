@@ -5,8 +5,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const begin = id => '<!-- audit:begin ' + id + ' -->'
-const end = '<!-- audit:end -->'
+const begin = id => '[audit:' + id + ']'
+const end = '[/audit]'
 const block = id => [begin(id), 'Check the API.', end].join('\n')
 
 function project(t, name = 'project') {
@@ -42,8 +42,8 @@ test('standalone copy checks the whole working tree and reports both duplicate l
 test('rejects syntax errors, missing boundaries and same-file duplicates', t => {
   const { put, run } = project(t)
   put('a.md', [
-    end, '<!-- audit:begin -->', 'Body', end, begin('my rule'), 'Body', end,
-    '<!-- audit:start approval -->', begin('outer'), begin('inner'), 'Body', end,
+    end, '[audit:]', 'Body', end, begin('my rule'), 'Body', end,
+    '[audit:approval', begin('outer'), begin('inner'), 'Body', end,
     'Body', end, begin('blank'), '   ', end, block('repeat'), block('repeat'),
     'Inline ' + begin('inline'), begin('unclosed'), 'Body'
   ].join('\n'))
@@ -100,15 +100,42 @@ test('ignores quoted fences without hiding subsequent top-level markers', t => {
   assert.match(result.stdout, /checked 1 unique/)
 })
 
-test('reports missing colons without reserving unrelated HTML comments', t => {
+test('reports malformed markers without reserving ordinary Markdown links', t => {
   const { put, run } = project(t)
   put('guide.md', [
-    '<!-- audit results -->', '<!-- audit begin example -->', 'Body',
-    '<!-- audit end -->', 'Use `<!-- audit end -->` as a negative example.'
+    '[audit report](report.md)', '[audit example]', 'Body',
+    '[/audit extra]', 'Use `[/audit]` to close.', '[audit](audit.md)',
+    '[Audit: Q1](file.md)', '[Audit report]', '[Audit report]: report.md',
+    '[audit results][q1]', '[q1]: report.md', '[Audit: Q2][q1]'
   ].join('\n'))
   const result = run('check')
   assert.equal(result.status, 1)
   assert.deepEqual(result.stderr.trim().split('\n').map(line => line.split(' ')[0]), ['guide.md:2', 'guide.md:4'])
+})
+
+test('old HTML markers prompt migration while examples and ordinary comments stay inert', t => {
+  const { put, run } = project(t)
+  put('guide.md', [
+    '<!-- audit:begin old.id -->', 'Body', '<!-- audit:end -->',
+    '`<!-- audit:begin demo -->`', '<!-- audit results -->',
+    '<!--', begin('hidden'), end, '-->', '<!-- [audit:hidden] -->'
+  ].join('\n'))
+  const result = run('check')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /guide.md:1 .*\[audit:old.id\]/)
+  assert.match(result.stderr, /guide.md:3 .*\[\/audit\]/)
+  assert.equal(result.stderr.trim().split('\n').length, 2)
+})
+
+test('the literal protocol and rule work together in an adopted AGENTS.md', t => {
+  const { put, run } = project(t)
+  const source = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8')
+  const protocol = source.slice(source.indexOf('## Instruction Audit'), source.indexOf('<!-- repo-library:begin -->'))
+  assert.ok(protocol.includes('`[audit:ID]`') && protocol.includes('`[/audit]`'))
+  put('AGENTS.md', protocol + '[audit:approval]\nAsk for approval.\n[/audit]\n')
+  const result = run('check')
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /checked 1 unique/)
 })
 
 test('comments alone cannot fill a block, but visible text still counts', t => {

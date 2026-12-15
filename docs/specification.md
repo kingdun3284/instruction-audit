@@ -11,17 +11,18 @@ read-when: When marking rules, changing audit behavior or interpreting session b
 read-when: When changing an existing API.
 ---
 
-<!-- audit:begin api.compatibility -->
+[audit:api.compatibility]
 Keep existing field names unless the caller approves a breaking change.
-<!-- audit:end -->
+[/audit]
 ```
 
 Markers never load a document. In a repo-library project keep the cover
 first and refresh the catalog after adding documents or changing covers.
 The checker also scans files outside that catalog.
 
-Use standalone top-level comments as shown, with single spaces between
-tokens and at most three leading spaces. IDs match `[A-Za-z0-9][A-Za-z0-9._-]*`
+Put each marker on its own top-level line with at most three leading
+spaces. Keep the brackets visible, outside comments and code.
+IDs match `[A-Za-z0-9][A-Za-z0-9._-]*`
 and are case-sensitive and unique across the repository, even for mutually
 exclusive reading conditions. Retain the ID when rewording the same rule.
 
@@ -38,8 +39,7 @@ regardless of extension case, skipping deleted files and symlinks.
 Exit codes are 0 for valid, 1 for marker errors and 2 for usage or runtime errors.
 
 The line-based checker skips backtick and tilde fences (including blockquotes),
-indented code and single-line code spans. It reserves `audit:` comments and
-flags `audit begin` or `audit end` missing the colon. It cannot detect every
+indented code and single-line code spans. It cannot detect every
 Markdown construction or determine whether prose is a useful instruction.
 
 ## Review evidence
