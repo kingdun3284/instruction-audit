@@ -25,6 +25,13 @@ A bookmark is a self-report. An absent bookmark cannot establish whether the
 agent ignored a rule, missed a call or lost history. Session retention, tool
 visibility and permission prompts depend on the client.
 
+## Check a project
+
+[Adopt the reading rule and standalone checker](docs/installation.md#adopt-in-a-repository)
+once per project. Run `node scripts/instruction-audit.mjs check` to find
+duplicate IDs across the repository, broken boundaries and malformed markers.
+The checker works without npm packages or a running MCP server.
+
 ## Development
 
 Use Node.js 22.12+ and Git. Run `npm ci` and `npm run check`. Tests launch a

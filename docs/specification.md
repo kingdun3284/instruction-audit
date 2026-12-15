@@ -22,15 +22,34 @@ Once approved, proceed without requesting approval again for the same change.
 <!-- audit:end -->
 ```
 
-Choose a stable, case-sensitive ID unique among the instructions loaded
-together. Begin with an ASCII letter or digit, then use letters, digits,
-periods, underscores or hyphens. Keep the ID when rewording the same policy.
+## Marker syntax and identity
+
+Use the two comment lines shown above, with exactly one space between tokens.
+Replace `api.approval` with a stable, case-sensitive ID matching
+`[A-Za-z0-9][A-Za-z0-9._-]*`. Each ID belongs to one block in the entire
+repository, even when the documents have mutually exclusive `read-when`
+conditions. For example, use `api.compatibility` and `database.compatibility`
+for different rules. A duplicate error points to both declarations.
+
+Use standalone markers at the top level, indented by at most three spaces.
+Include nonblank instruction text outside code blocks between them.
+Keep the ID when rewording the same policy.
 Use distinct IDs for independent rules you want to study separately.
 
 A block can span paragraphs or lists. Close it in the same file. No nesting,
 overlap or implicit end at a heading. Ignore examples inside code fences.
 If boundaries are ambiguous, report the markup problem instead of guessing
 the ID. The underlying instructions still apply.
+
+## Validation scope
+
+The [checker](installation.md#check-the-markers) reads regular `.md` and
+`.markdown` files (case-insensitive) tracked by Git or untracked and not
+ignored. Deleted files and symbolic links are skipped. It reserves HTML
+comments starting with `audit:` for markers. Use top-level backtick or tilde
+fences for examples. The checker is line-based and also skips indented code
+and single-line inline code examples. It does not parse arbitrary Markdown
+containers or decide whether prose is a meaningful instruction.
 
 ## Before every application
 

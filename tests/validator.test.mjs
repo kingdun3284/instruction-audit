@@ -1,0 +1,89 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const begin = id => '<!-- audit:begin ' + id + ' -->'
+const end = '<!-- audit:end -->'
+const block = id => [begin(id), 'Check the API.', end].join('\n')
+
+function project(t, name = 'project') {
+  const base = mkdtempSync(join(tmpdir(), 'audit-check-'))
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  const root = join(base, name)
+  mkdirSync(root)
+  const git = (...args) => execFileSync('git', args, { cwd: root })
+  git('init', '-q')
+  mkdirSync(join(root, 'docs'))
+  copyFileSync(new URL('../scripts/instruction-audit.mjs', import.meta.url), join(root, 'check.mjs'))
+  const put = (name, text) => writeFileSync(join(root, name), text)
+  const run = (...args) => spawnSync(process.execPath, ['../check.mjs', ...args], {
+    cwd: join(root, 'docs'), encoding: 'utf8'
+  })
+  return { root, git, put, run }
+}
+
+test('standalone copy checks the whole working tree and reports both duplicate locations', t => {
+  const { root, git, put, run } = project(t)
+  put('AGENTS.md', block('api.compatibility'))
+  git('add', 'AGENTS.md')
+  const doc = '---\r\nread-when: When editing APIs.\r\n---\r\n' + block('api.compatibility')
+  put('docs/API rules.MD', doc)
+  const result = run('check')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /docs\/API rules.MD:4 Duplicate audit ID "api.compatibility". First declared at AGENTS.md:1/)
+  assert.equal(readFileSync(join(root, 'docs/API rules.MD'), 'utf8'), doc)
+  put('AGENTS.md', block('API.compatibility'))
+  assert.equal(run('check').status, 0)
+})
+
+test('rejects syntax errors, missing boundaries and same-file duplicates', t => {
+  const { put, run } = project(t)
+  put('a.md', [
+    end, '<!-- audit:begin -->', 'Body', end, begin('my rule'), 'Body', end,
+    '<!-- audit:start approval -->', begin('outer'), begin('inner'), 'Body', end,
+    'Body', end, begin('blank'), '   ', end, block('repeat'), block('repeat'),
+    'Inline ' + begin('inline'), begin('unclosed'), 'Body'
+  ].join('\n'))
+  put('b.md', end)
+  const result = run('check')
+  assert.equal(result.status, 1)
+  for (const message of [
+    'a.md:1 Unexpected', 'a.md:2 Missing audit ID', 'a.md:5 Invalid audit ID',
+    'a.md:8 Malformed', 'a.md:10 Nested', 'a.md:15 Empty', 'a.md:21 Duplicate',
+    'a.md:24 Malformed', 'a.md:25 Missing closing', 'b.md:1 Unexpected'
+  ]) assert.ok(result.stderr.includes(message), result.stderr)
+})
+
+test('ignores fenced, indented and inline examples, ignored files, deleted files and symlinks', t => {
+  const { root, git, put, run } = project(t)
+  put('example.markdown', [
+    '````md', '```', end, '~~~', '````', '   ~~~markdown', end, '~~~~',
+    '    ' + end, 'Use `' + end + '` to close.',
+    'Use ``' + end + ' `a`` here.', block('x_1-a.2')
+  ].join('\n'))
+  put('.gitignore', 'ignored.md\n')
+  put('ignored.md', end)
+  symlinkSync('ignored.md', join(root, 'link.md'))
+  put('removed.md', end)
+  git('add', 'removed.md')
+  rmSync(join(root, 'removed.md'))
+  const result = run('check')
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /checked 1 unique/)
+})
+
+test('no write mode or implicit file selection', t => {
+  const { run } = project(t)
+  for (const args of [[], ['write'], ['check', 'docs']]) assert.equal(run(...args).status, 2)
+})
+
+test('preserves spaces at the end of the worktree path', { skip: process.platform === 'win32' }, t => {
+  const { put, run } = project(t, 'project ')
+  put('AGENTS.md', end)
+  const result = run('check')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /AGENTS.md:1 Unexpected closing marker/)
+})

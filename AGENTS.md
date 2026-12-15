@@ -1,7 +1,16 @@
 # Working on instruction-audit
 
 Run `npm run check` after changes. Keep the server stateless and its standard
-output reserved for MCP. Examples in fenced code blocks are inert.
+output reserved for MCP.
+
+## Instruction Audit
+
+Immediately before each application of a rule between
+`<!-- audit:begin ID -->` and `<!-- audit:end -->`, call the
+`instruction_audit` MCP tool `audit` once per applicable ID with that `id`
+and a brief factual `reason`. Omit secrets. Reading alone and code examples
+never trigger calls. Keep successful calls out of replies. If the tool is
+unavailable or fails, follow the rule and flag the missing bookmark.
 
 <!-- repo-library:begin -->
 <!-- repo-library 4.0.0 | Regenerate with `node scripts/repo-library.mjs write`. -->

@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/server.mjs",
     "test": "node --test",
-    "check": "node scripts/repo-library.mjs check && node --test"
+    "check": "node scripts/repo-library.mjs check && node scripts/instruction-audit.mjs check && node --test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
