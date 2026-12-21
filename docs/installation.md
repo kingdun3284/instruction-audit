@@ -1,5 +1,5 @@
 ---
-read-when: When installing, migrating or verifying instruction-audit or its review skill.
+read-when: When installing, updating or verifying instruction-audit or its review skill.
 ---
 
 # Install or update instruction-audit
@@ -49,8 +49,11 @@ versions and session history intact.
 
 5. Confirm the session retains both the command and its matching
    [JSON receipt](specification.md#record-a-bookmark).
-6. Test an ordinary task governed by a marked rule without mentioning audit.
-   Use a disposable project for synthetic rules.
-7. Check history for a call before each application and a matching result.
-   Reading alone should produce none. Report any checks you could not complete.
+6. In a fresh session, give the agent an ordinary task governed by a
+   marked rule. Do not mention audit. Use a disposable project for
+   synthetic rules.
+7. For each decision, check for one call and matching receipt per rule
+   that influenced it, before the agent acted or moved on. Reading alone
+   and continuing the same decision should produce none.
+   Report any checks you could not complete.
 8. Review the diff and include hidden skill paths when committing.

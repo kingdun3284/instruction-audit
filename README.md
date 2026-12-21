@@ -1,23 +1,26 @@
 # instruction-audit
 
-Leave a searchable bookmark in AI session history just before an agent applies
-a rule you selected.
+Mark a rule to see how agents interpret it. Compare their stated reasons
+for each decision with what they actually did.
 
 ```markdown
 [audit:approval@1]
-Obtain approval before implementing changes.
+Obtain approval before implementing changes outside the agreed scope.
 [/audit]
 ```
 
-The agent runs a project-local command. Its JSON result is the bookmark
-in the AI client's session transcript.
+If an agent pauses because a proposed change falls outside the approved
+plan, it runs this command before asking for approval.
 
 ```sh
-node scripts/instruction-audit.mjs record approval@1 'Awaiting approval'
+node scripts/instruction-audit.mjs record approval@1 'Pause for approval because the plan excludes database changes.'
 ```
 
-The script stores nothing. Enable session history in your AI client to
-keep the bookmarks.
+The JSON receipt creates a searchable bookmark in the AI client's session
+history. One decision can cover many steps. A [fresh decision](docs/specification.md#record-a-bookmark)
+under the same rule gets its own bookmark.
+
+Enable session history to keep bookmarks. The script stores nothing.
 
 ## Install
 
@@ -41,6 +44,14 @@ To start recording, [mark a rule](docs/specification.md#mark-a-rule) you want to
 | `$instruction-review approval@2` | Version 2 of `approval`, even if removed |
 
 In Claude Code use `/instruction-review` with the same arguments.
+
+For one rule, the agent explains its reading and waits for you to confirm
+the intent before reviewing behaviour. If a past rule is missing, it asks
+permission before searching sessions for the wording.
+
+For several rules, the agent reviews the evidence first and discusses
+findings one at a time.
+Rule edits require separate approval.
 
 The [review skill](.agents/skills/instruction-review/SKILL.md) defaults to
 the latest 10 successful bookmarks per rule version across clients.

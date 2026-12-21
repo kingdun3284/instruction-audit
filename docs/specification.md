@@ -48,7 +48,28 @@ editing a rule or its markers.
 
 ## Record a bookmark
 
-- **Timing and command.** Follow the [agent rule](../AGENTS.md#instruction-audit).
+Follow the [agent protocol](../AGENTS.md#instruction-audit) for the command
+and timing. Count decisions per rule, including choices to leave things
+unchanged.
+
+- **One decision.** An approval rule leads the agent to proceed with an
+  approved 20-step plan. Record once before the first step, even if
+  execution spans multiple turns.
+- **Fresh judgment.** A new request changes the scope. If the rule leads
+  the agent to reassess approval, record that decision separately, even
+  when the existing approval still covers the work.
+- **Opposite outcomes.** Consider a rule to avoid extra checks for misuse
+  that normal workflows prevent. It can shape both decisions below.
+  - `Skip the second empty-name check because the form rejects blank names.`
+  - `Keep the import check because normal exports can contain empty names.`
+- **Conflicting rules.** If a simplicity rule and a compatibility rule
+  together lead to a narrower fix, record each ID separately. Explain
+  each rule's contribution to that choice.
+- **No influence.** Reading or explaining the simplicity rule creates no
+  bookmark. Neither does independently choosing a simple fix.
+
+### Command arguments and results
+
 - **Reason.** Pass one non-empty literal argument. Prefer direct arguments
   when available. In a POSIX shell, single quotes preserve `$10` without
   variable expansion. Both the command and its output may be visible in history.
