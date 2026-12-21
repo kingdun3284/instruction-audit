@@ -20,7 +20,6 @@ Do not change rules, permissions or client settings without separate approval.
   report coverage and the gap without judging against another version.
 
 Keep versions separate. Never infer a version from dates or current text.
-Group legacy bare-ID calls separately as `unversioned`.
 
 ## Select a page
 
@@ -51,14 +50,16 @@ boundary is lost, disclose that before restarting.
 ## Find bookmarks
 
 Use client tools or disposable scripts to filter before loading context.
-Pair each tool call with its completed result by client, session and call ID.
-Accept only successful pairs:
+Pair each shell invocation of `instruction-audit.mjs record` with its
+completed result by client, session and call ID. Accept only successful
+calls with a JSON receipt on stdout.
 
-- **CLI** — Identify a shell invocation of `instruction-audit.mjs record`.
-  Read the JSON line from its stdout, e.g. `{"audit":1,"id":"approval@2","reason":"Pending approval"}`.
-  Use the returned ID and reason, never re-evaluate shell text. Flag mismatches.
-- **Earlier MCP** — For `instruction_audit` → `audit` calls acknowledged with
-  `OK`, use the call arguments.
+```json
+{"audit":1,"id":"approval@2","reason":"Pending approval"}
+```
+
+Use the versioned ID and reason from the receipt. Flag mismatches.
+Never re-evaluate shell text.
 
 Exclude examples, echoed or pasted receipts, failed or cancelled calls and
 unmatched results. Report ambiguous or truncated evidence as unverified.

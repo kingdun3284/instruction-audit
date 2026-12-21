@@ -25,16 +25,16 @@ the marked text. After editing a rule or its markers, run
 `node scripts/instruction-audit.mjs check`.
 
 <!-- repo-library:begin -->
-<!-- repo-library 4.1.2 | Regenerate with `node scripts/repo-library.mjs write`. -->
+<!-- repo-library 4.7.1 | Regenerate with `node scripts/repo-library.mjs write`. -->
 
 ## Catalog
 
-- Read matching documents in full. Skip the rest. For search hits, check `read-when` first.
+- Before starting a task, read matching documents in full. Skip the rest. For search hits, check `read-when` first.
 - Write only what existing sources leave unexplained. Link to code or other documents instead of repeating them.
 
 Start each Markdown file under `docs/` and each nested `AGENTS.md` with a `read-when` cover.
 
-- Before designing, writing, modifying or reviewing documentation. [`docs/documentation-design.md`](docs/documentation-design.md)
+- Before working on documentation: design, writing, revision or review. [`docs/documentation-design.md`](docs/documentation-design.md)
 - When installing, migrating or verifying instruction-audit or its review skill. [`docs/installation.md`](docs/installation.md)
 - When marking rules, changing audit behavior or interpreting session bookmarks. [`docs/specification.md`](docs/specification.md)
 <!-- repo-library:end -->
