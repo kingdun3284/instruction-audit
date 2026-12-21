@@ -142,8 +142,8 @@ test('ignores audit markers in HTML comments and checks the next visible rule', 
 
 test('the literal protocol and rule work together in an adopted AGENTS.md', t => {
   const { put, run } = project(t)
-  const source = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8')
-  const protocol = source.slice(source.indexOf('## Instruction Audit'), source.indexOf('<!-- repo-library:begin -->'))
+  const source = readFileSync(new URL('../docs/agent-recording.md', import.meta.url), 'utf8')
+  const protocol = source.slice(source.indexOf('## Instruction Audit'))
   assert.ok(protocol.includes('`[audit:ID@version]`') && protocol.includes('`[/audit]`'))
   put('AGENTS.md', protocol + '[audit:approval@1]\nAsk for approval.\n[/audit]\n')
   const result = run('check')
