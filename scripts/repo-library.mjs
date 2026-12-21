@@ -12,7 +12,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const EDITION = '4.1.2'
+export const EDITION = '4.7.1'
 export const BEGIN = '<!-- repo-library:begin -->'
 export const END = '<!-- repo-library:end -->'
 
@@ -44,19 +44,25 @@ function unquote(raw) {
   return { value: raw }
 }
 
-// Reads the front matter cover at the top of a document.
+// Read only our unindented field. Other front matter belongs to its consumers.
 export function parseCover(text) {
-  const lines = text.split(/\r?\n/)
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
   if (lines[0] !== '---') return { error: 'missing cover: the file must start with a --- front matter block' }
   const close = lines.indexOf('---', 1)
   if (close === -1) return { error: 'the cover is not closed with ---' }
   let trigger
+  let plainCondition = false
   for (const line of lines.slice(1, close)) {
-    if (!line.trim()) continue
+    if (!line.trim() || line.trimStart().startsWith('#')) continue
+    if (plainCondition && /^[ \t]/.test(line)) return { error: 'read-when must be a single-line condition' }
+    plainCondition = false
+    if (!line.startsWith('read-when:')) continue
     const match = /^read-when:(?: (.*))?$/.exec(line)
-    if (!match) return { error: 'expected only a single-line "read-when: ..." in the cover' }
+    if (!match) return { error: 'expected a single-line "read-when: ..."' }
     if (trigger) return { error: 'the cover repeats "read-when"' }
-    const { value, error } = unquote((match[1] ?? '').trim())
+    const raw = (match[1] ?? '').trim()
+    const { value, error } = unquote(raw)
+    plainCondition = !/^["']/.test(raw)
     if (error) return { error: `read-when: ${error}` }
     if (!value.trim()) return { error: 'empty read-when' }
     trigger = value.trim()
@@ -71,7 +77,7 @@ export function renderBlock(entries, command) {
     '',
     '## Catalog',
     '',
-    '- Read matching documents in full. Skip the rest. For search hits, check `read-when` first.',
+    '- Before starting a task, read matching documents in full. Skip the rest. For search hits, check `read-when` first.',
     '- Write only what existing sources leave unexplained. Link to code or other documents instead of repeating them.',
     '',
     'Start each Markdown file under `docs/` and each nested `AGENTS.md` with a `read-when` cover.',
@@ -90,7 +96,12 @@ export function replaceBlock(text, block) {
   if (text.indexOf(BEGIN, begin + 1) !== -1 || text.indexOf(END, end + 1) !== -1) {
     return { error: 'the block markers appear more than once' }
   }
-  return { text: text.slice(0, begin) + block + text.slice(end + END.length) }
+  const after = end + END.length
+  // Compare the managed block independently of checkout line endings.
+  const normalized = block.replaceAll('\r\n', '\n')
+  if (text.slice(begin, after).replaceAll('\r\n', '\n') === normalized) return { text }
+  const eol = text.match(/\r?\n/)?.[0] ?? '\n'
+  return { text: text.slice(0, begin) + normalized.replaceAll('\n', eol) + text.slice(after) }
 }
 
 // Builds the new AGENTS.md text for the repository at root, or lists what prevents it.
