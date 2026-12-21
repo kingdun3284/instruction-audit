@@ -4,6 +4,8 @@ read-when: When installing, updating or verifying instruction-audit or its revie
 
 # Install or update instruction-audit
 
+For models without shell access, follow [model setup](model-output.md).
+
 For review alone, [install the review skill](#install-the-review-skill)
 and stop after confirming the client loads it.
 

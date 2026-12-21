@@ -44,5 +44,6 @@ Start each Markdown file under `docs/` and each nested `AGENTS.md` with a `read-
 
 - Before working on documentation: design, writing, revision or review. [`docs/documentation-design.md`](docs/documentation-design.md)
 - When installing, updating or verifying instruction-audit or its review skill. [`docs/installation.md`](docs/installation.md)
+- When adding instruction audit to a model response or validating and saving pipeline evidence. [`docs/model-output.md`](docs/model-output.md)
 - When marking rules, changing audit behavior or interpreting session bookmarks. [`docs/specification.md`](docs/specification.md)
 <!-- repo-library:end -->

@@ -1,6 +1,6 @@
 # instruction-audit
 
-Mark a rule to see how agents interpret it. Compare their stated reasons
+Mark a rule to see how agents and models interpret it. Compare their stated reasons
 for each decision with what they actually did.
 
 ```markdown
@@ -24,6 +24,11 @@ Enable session history to keep bookmarks. The script stores nothing.
 
 ## Install
 
+For models that return structured answers, [add an audit array to the response](docs/model-output.md).
+The pipeline saves each inference for review.
+
+### Agents with shell access
+
 Install in a project with Node.js 22.12+ and Git. No npm install
 or server configuration is needed.
 
@@ -36,6 +41,10 @@ For manual setup, updates or review alone, see the [installation guide](docs/ins
 To start recording, [mark a rule](docs/specification.md#mark-a-rule) you want to track.
 
 ## Review instructions
+
+For pipeline reviews, supply the prompt source and inference evidence
+as described in [model setup](docs/model-output.md#verify-and-review).
+The commands below otherwise use agent session histories.
 
 | Codex command | Rules to review |
 | --- | --- |
@@ -53,7 +62,7 @@ For several rules, the agent reviews the evidence first and discusses
 findings one at a time.
 Rule edits require separate approval.
 
-The [review skill](.agents/skills/instruction-review/SKILL.md) defaults to
+For agent sessions, the [review skill](.agents/skills/instruction-review/SKILL.md) defaults to
 the latest 10 successful bookmarks per rule version across clients.
 Use `$instruction-review approval --full` to check for missed applications
 in the latest 10 project sessions across all clients, including sessions

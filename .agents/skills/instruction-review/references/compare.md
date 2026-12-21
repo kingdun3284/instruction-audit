@@ -13,7 +13,17 @@ Use this before applying an approved change that could alter behaviour.
 3. Write down the observable result the user expects for each case before
    testing. Keep those expectations private from the test agents.
 
-## Run each comparison
+## Compare model prompts
+
+For pipelines, run each case through the authorised evaluation harness
+with each prompt separately. Hold the model, settings, task schema,
+audit protocol and inputs constant. Build the audit schema and validator
+from each prompt separately so its rule versions match. Compare each
+task output against the expected result before reviewing votes or audit
+reasons. If the harness is unavailable, report the comparison as unverified.
+Continue to [the decision](#decide-whether-to-apply).
+
+## Compare agent instructions
 
 1. Prepare two isolated copies of the same project context. Vary only
    the rule text. Use disposable copies for any actions that change files.
