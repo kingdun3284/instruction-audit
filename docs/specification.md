@@ -16,56 +16,55 @@ Keep existing field names unless the caller approves a breaking change.
 [/audit]
 ```
 
-Markers never load a document. In a repo-library project keep the cover
-first and refresh the catalog after adding documents or changing covers.
-The checker also scans files outside that catalog.
-
-Put each marker on its own top-level line with at most three leading
-spaces. Keep the brackets visible, outside comments and code.
-Use `[audit:ID@version]`. The base ID matches `[A-Za-z0-9][A-Za-z0-9._-]*`
-and is case-sensitive and unique across the repository, regardless of
-version. Two blocks cannot share the same ID, even under different covers.
-
-Start at `@1`. Use positive decimal integers without leading zeros. Each
-time you edit the marked text, keep the ID and increment the version by
-one, even for punctuation or wording changes. The checker validates the
-current files only. Authors are responsible for increments.
-
-Close each block in the same file. Headings do not end it. No nesting or
-overlap. Include instruction text outside code blocks and HTML comments.
-If the scope is ambiguous, follow the underlying rule and report the
-markup problem without guessing the ID.
+- **Location.** Choose a document the agent already loads for the task.
+  Markers do not load documents. In repo-library projects, keep the cover
+  first and refresh the catalog after adding documents or changing covers.
+- **Markers.** Put `[audit:ID@version]` and `[/audit]` on separate top-level
+  lines with at most three leading spaces, outside comments and code.
+- **ID.** Use a case-sensitive ID matching `[A-Za-z0-9][A-Za-z0-9._-]*`.
+  Each ID must be unique across the repository, regardless of version.
+- **Version.** Start at `@1`. Use positive decimal integers without leading
+  zeros. Keep the ID and increment the version by one for every edit to
+  the marked text, including punctuation. The checker cannot verify increments.
+- **Scope.** Include instruction text outside code blocks and HTML comments.
+  Close the block in the same file. Headings do not close it. Blocks cannot
+  nest or overlap.
+- **Ambiguous scope.** Follow the underlying rule and report the markup
+  problem without guessing the ID.
 
 ## Check a worktree
 
-Run `node scripts/instruction-audit.mjs check` from the project root.
-It reads tracked and non-ignored untracked `.md` and `.markdown` files
-regardless of extension case, skipping deleted files and symlinks.
-Exit codes are 0 for valid, 1 for marker errors and 2 for usage or runtime errors.
+Run `node scripts/instruction-audit.mjs check` from the project root after
+editing a rule or its markers.
 
-The line-based checker skips backtick and tilde fences (including blockquotes),
-indented code and single-line code spans. It cannot detect every
-Markdown construction or determine whether prose is a useful instruction.
+- **Files.** The checker reads tracked and non-ignored untracked `.md` and
+  `.markdown` files, including those outside the catalog. Extension case
+  does not matter. Deleted files and symlinks are skipped.
+- **Examples.** The line-based checker skips backtick and tilde fences
+  (including blockquotes), indented code and single-line code spans.
+  It cannot detect every Markdown construction or judge instruction quality.
+- **Exit codes.** 0 for valid markers, 1 for marker errors and 2 for usage
+  or runtime errors.
 
 ## Record a bookmark
 
-Follow the [agent rule](../AGENTS.md#instruction-audit). Pass the reason
-as a literal string. For example, in a POSIX shell, single quotes preserve
-`$10` without variable expansion. Prefer direct arguments when available.
-Both the command and its output may be visible in the transcript.
-
-Success exits 0 and prints one JSON line with `audit: 1`, the versioned
-`id` and the exact `reason` received. Invalid values exit 1 and incorrect
-usage exits 2. Neither emits a receipt. The script checks argument format
-only. It cannot confirm that a rule exists or that the agent followed it.
+- **Timing and command.** Follow the [agent rule](../AGENTS.md#instruction-audit).
+- **Reason.** Pass one non-empty literal argument. Prefer direct arguments
+  when available. In a POSIX shell, single quotes preserve `$10` without
+  variable expansion. Both the command and its output may be visible in history.
+- **Receipt.** Success exits 0 and prints one JSON line with `audit: 1`,
+  the versioned `id` and the exact `reason` received. The script checks
+  argument format only. It cannot confirm a rule exists or was followed.
+- **Errors.** Invalid values exit 1. Incorrect usage exits 2. Neither
+  produces a receipt.
 
 ## Review evidence
 
-Use the [review skill](../.agents/skills/instruction-review/SKILL.md) to select
-bookmarks and interpret behaviour. For a manual trace, pair Codex CLI
-`function_call` and `function_call_output` by `call_id`. In Claude Code,
-match `tool_use.id` to `tool_result.tool_use_id`.
+Use the [review skill](../.agents/skills/instruction-review/SKILL.md)
+to select bookmarks and interpret behaviour.
 
-If a client omits the command or its output, or clears history, the
-bookmark may be unverifiable. Missing evidence alone cannot prove that a
-rule was ignored.
+- **Codex CLI.** Pair `function_call` and `function_call_output` by `call_id`.
+- **Claude Code.** Match `tool_use.id` to `tool_result.tool_use_id`.
+- **Missing evidence.** If the client omits the command or its output,
+  or clears history, the bookmark may be unverifiable. Missing evidence
+  alone cannot prove that a rule was ignored.

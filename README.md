@@ -16,20 +16,29 @@ in the AI client's session transcript.
 node scripts/instruction-audit.mjs record approval@1 'Awaiting approval'
 ```
 
-The script stores nothing. You need Node.js and Git, with no npm install
-or server configuration.
+The script stores nothing. Enable session history in your AI client to
+keep the bookmarks.
 
-To install, open the target project and ask your agent:
+## Install
+
+Install in a project with Node.js 22.12+ and Git. No npm install
+or server configuration is needed.
+
+Open the target project and ask your agent to install the tool.
 
 > Install kingdun3284/instruction-audit in this project.
 
-Follow the [installation guide](docs/installation.md) and [mark a rule](docs/specification.md#mark-a-rule).
+For manual setup, updates or review alone, see the [installation guide](docs/installation.md).
+
+To start recording, [mark a rule](docs/specification.md#mark-a-rule) you want to track.
 
 ## Review instructions
 
-- `$instruction-review` — all current rules
-- `$instruction-review approval` — the current version of one rule
-- `$instruction-review approval@2` — one specific version
+| Codex command | Rules to review |
+| --- | --- |
+| `$instruction-review` | All current rules |
+| `$instruction-review approval` | The current version of `approval` |
+| `$instruction-review approval@2` | Version 2 of `approval`, even if removed |
 
 In Claude Code use `/instruction-review` with the same arguments.
 
