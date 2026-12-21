@@ -1,5 +1,5 @@
 ---
-read-when: When adding instruction audit to a model response or validating and saving pipeline evidence.
+read-when: When installing or verifying structured model recording, marking prompt rules or validating and saving pipeline evidence.
 ---
 
 # Audit a model without shell access
@@ -69,7 +69,7 @@ const schema = {
 - Two decisions influenced by the same rule need two entries. Name the
   affected decision in each reason. A rule that merely matches the result
   needs no entry.
-- [Install the review skill](installation.md#install-the-review-skill).
+- [Install the review skill](review-skill.md).
   Supply the trusted prompt source and a project-scoped evidence export.
   For example, ask `$instruction-review item.active --full` to review the
   pipeline export. Keep sensitive inputs in the host system.
