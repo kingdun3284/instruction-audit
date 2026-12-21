@@ -29,7 +29,6 @@ function outsideInlineCode(line) {
 const validId = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const validVersion = /^[1-9][0-9]*$/
 const versionedId = new RegExp(validId.source.slice(0, -1) + '@' + validVersion.source.slice(1))
-const legacyMarker = /^<!--\s*audit(?:\s*:\s*|\s+)(begin|end)\b(?:\s+([a-z0-9._-]+))?/i
 
 // Quoted fences end at the closing run or when the quote container ends.
 function* prose(text) {
@@ -55,7 +54,6 @@ function* prose(text) {
     if (!inComment && /^( {4}| {0,3}\t)/.test(content)) continue
     let rest = content.includes('`') ? outsideInlineCode(content) : content
     let visible = ''
-    let legacy
     while (rest) {
       if (inComment) {
         const end = rest.indexOf('-->')
@@ -65,8 +63,7 @@ function* prose(text) {
         continue
       }
       const start = rest.indexOf('<!--')
-      legacy = start >= 0 && legacyMarker.exec(rest.slice(start))
-      if (start < 0 || legacy) {
+      if (start < 0) {
         visible += rest
         break
       }
@@ -79,19 +76,14 @@ function* prose(text) {
     const plain = visible.trim().replace(/\[audit:[^\]]*\](?=\(|\[(?!\/audit\])|:)/gi, '')
     const marked = /\[\s*(?:audit\s*:|\/\s*audit\b)/i.test(plain) ||
       (/^\[audit(?:\s+[^\]]*)?\]$/i.test(plain) && !references.has(plain.toLowerCase()))
-    yield { number: index + 1, line: line.trim(), marked, legacy }
+    yield { number: index + 1, line: line.trim(), marked }
   }
 }
 
 function checkFile(file, text, ids, errors) {
   const stack = []
-  for (const { number, line: trimmed, marked, legacy } of prose(text)) {
+  for (const { number, line: trimmed, marked } of prose(text)) {
     const location = file + ':' + number
-    if (legacy) {
-      const replacement = legacy[1].toLowerCase() === 'end' ? '[/audit]' : '[audit:' + (legacy[2] ?? 'ID') + '@1]'
-      errors.push(location + ' Legacy HTML marker. Replace with ' + replacement + '.')
-      continue
-    }
     if (!marked) {
       if (stack.length) stack.at(-1).hasBody = true
       continue
@@ -112,7 +104,7 @@ function checkFile(file, text, ids, errors) {
     const [, id, version] = begin
     if (!id.trim()) errors.push(location + ' Missing audit ID.')
     else if (!validId.test(id)) errors.push(location + ' Invalid audit ID.')
-    else if (version === undefined) errors.push(location + ' Missing audit version. Start with [audit:' + id + '@1].')
+    else if (version === undefined) errors.push(location + ' Missing audit version.')
     else if (!validVersion.test(version)) errors.push(location + ' Invalid audit version. Use a positive integer without leading zeros.')
     else if (ids.has(id)) errors.push(location + ' Duplicate audit ID "' + id + '". First declared at ' + ids.get(id) + '.')
     else ids.set(id, location)

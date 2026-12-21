@@ -39,18 +39,18 @@ test('standalone copy checks the whole working tree and reports both duplicate l
   assert.equal(run('check').status, 0)
 })
 
-test('missing versions suggest migration and malformed versions fail', t => {
+test('rejects missing and invalid audit versions', t => {
   const { put, run } = project(t)
-  put('rules.md', '[audit:old.id]\nExisting rule\n[/audit]')
-  const old = run('check')
-  assert.equal(old.status, 1)
-  assert.match(old.stderr, /rules.md:1 .*\[audit:old\.id@1\]/)
+  put('rules.md', '[audit:approval]\nAsk for approval.\n[/audit]')
+  const missing = run('check')
+  assert.equal(missing.status, 1)
+  assert.equal(missing.stderr.trim(), 'rules.md:1 Missing audit version.')
   const invalid = ['', '0', '01', '-1', '1.2', '1@2', 'v1']
   put('rules.md', invalid.map((v, i) => block('rule' + i, v)).join('\n'))
   const result = run('check')
   assert.equal(result.status, 1)
   assert.equal(result.stderr.match(/Invalid audit version/g)?.length, invalid.length)
-  put('rules.md', block('old.id', 12))
+  put('rules.md', block('approval', 12))
   assert.equal(run('check').status, 0)
 })
 
@@ -128,18 +128,16 @@ test('reports malformed markers without reserving ordinary Markdown links', t =>
   assert.deepEqual(result.stderr.trim().split('\n').map(line => line.split(' ')[0]), ['guide.md:2', 'guide.md:4'])
 })
 
-test('old HTML markers prompt migration while examples and ordinary comments stay inert', t => {
+test('ignores audit markers in HTML comments and checks the next visible rule', t => {
   const { put, run } = project(t)
   put('guide.md', [
-    '<!-- audit:begin old.id -->', 'Body', '<!-- audit:end -->',
-    '`<!-- audit:begin demo -->`', '<!-- audit results -->',
-    '<!--', begin('hidden'), end, '-->', '<!-- [audit:hidden] -->'
+    '<!-- audit:begin approval -->', 'Body', '<!-- audit:end -->',
+    '<!--', begin('hidden'), end, '-->', '<!-- [audit:hidden] -->',
+    block('approval')
   ].join('\n'))
   const result = run('check')
-  assert.equal(result.status, 1)
-  assert.match(result.stderr, /guide.md:1 .*\[audit:old.id@1\]/)
-  assert.match(result.stderr, /guide.md:3 .*\[\/audit\]/)
-  assert.equal(result.stderr.trim().split('\n').length, 2)
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /checked 1 unique/)
 })
 
 test('the literal protocol and rule work together in an adopted AGENTS.md', t => {
